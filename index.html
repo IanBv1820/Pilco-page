@@ -8140,7 +8140,7 @@ section.ix.ix-lines{padding-top:clamp(20px,3vw,36px)}
      Se prende sola del 1 de diciembre al 6 de enero (hora de Quito). Para apagarla antes: PP_NAVIDAD = "no"; para dejarla fija: "si".
      Para probarla fuera de fecha: ?navidad=1 en la dirección. Para quitarla del todo: borrar este bloque (de NAVIDAD a FIN NAVIDAD). -->
 <style>
-html.navidad .ix-hero-pp{--nv-r:#E2343B;--nv-g:#22A04B;--nv-o:#F4B62A}
+html.navidad{--nv-r:#E2343B;--nv-g:#22A04B;--nv-o:#F4B62A}
 /* guirnalda: cable con curvas colgando justo debajo del encabezado y foquitos que titilan */
 .nv-luces{position:absolute;left:0;right:0;top:0;height:52px;z-index:3;pointer-events:none;overflow:visible}
 .nv-luces svg{display:block;width:100%;height:100%;overflow:visible}
@@ -8187,6 +8187,13 @@ html.night .nv-iglu .ig-pu{filter:drop-shadow(0 0 3px #F4B62A)}
 .nv-puf i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(120,140,190,.4);animation:nvPuf .6s ease-out forwards}
 .nv-puf i:nth-child(1){--px:-16px;--py:-10px}.nv-puf i:nth-child(2){--px:-7px;--py:-17px}.nv-puf i:nth-child(3){--px:2px;--py:-20px}.nv-puf i:nth-child(4){--px:10px;--py:-15px}.nv-puf i:nth-child(5){--px:17px;--py:-8px}
 @keyframes nvPuf{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--px),var(--py)) scale(.4);opacity:0}}
+/* demás páginas (catálogo y carrito): guirnalda finita y poca nieve arriba, sin tapar nada */
+html.navidad #view-catalogo > .band,html.navidad #view-pedido > .band{position:relative}
+.nv-luces.nv-chica{height:30px;z-index:1}
+.nv-chica .nv-cable{stroke-width:1.6;opacity:.75}
+html.night .nv-chica .nv-cable{stroke:#5A6270}
+.nv-nieve.nv-poca{bottom:auto;height:300px;z-index:0;-webkit-mask-image:linear-gradient(180deg,#000 30%,transparent);mask-image:linear-gradient(180deg,#000 30%,transparent)}
+.nv-poca i{opacity:calc(var(--o) * .8)}
 html.navidad .ix-hero-pp .ix-hoy{top:48px}
 @media (min-width:861px){html.navidad .ix-hero-pp .ix-pp-badge{top:3%}}
 @media (max-width:860px){.nv-luces{height:44px}html.navidad .ix-hero-pp .ix-hoy{top:44px}html.navidad .ix-hero-pp .ix-pp-grid{padding-top:96px}}
@@ -8203,16 +8210,21 @@ var PP_NAVIDAD = "auto"; /* "auto" = del 1 dic al 6 ene · "si" = siempre · "no
   document.documentElement.classList.add("navidad");
   var NS = "http://www.w3.org/2000/svg", COL = ["var(--nv-r)","var(--nv-o)","var(--nv-g)"];
 
-  /* guirnalda: se arma según el ancho, con curvas cada ~150 px (~110 en el celular) */
-  var wrap = document.createElement("div"); wrap.className = "nv-luces"; wrap.setAttribute("aria-hidden","true");
-  hero.insertBefore(wrap, hero.firstChild);
-  function luces(){
-    var W = hero.clientWidth || innerWidth, cel = W < 861, H = cel ? 44 : 52, paso = cel ? 110 : 150;
-    var n = Math.max(3, Math.round(W / paso)), s = W / n, cae = cel ? 16 : 19, dd = "M0 2", focos = "", k = 0;
+  /* guirnalda: se arma según el ancho, con curvas cada ~150 px (~110 en el celular); en las demás páginas, más chica */
+  var GUIR = [];
+  function guirnalda(host, chica){ var w = document.createElement("div"); w.className = "nv-luces" + (chica ? " nv-chica" : ""); w.setAttribute("aria-hidden","true");
+    host.insertBefore(w, host.firstChild); GUIR.push([w, host, chica]); }
+  guirnalda(hero, false);
+  [].forEach.call(document.querySelectorAll("#view-catalogo > .band, #view-pedido > .band"), function(b){ guirnalda(b, true); nieve(b, true); });
+  function luces(){ GUIR.forEach(function(g){ luz(g[0], g[1], g[2]); }); }
+  function luz(wrap, hero, chica){
+    var W = hero.clientWidth || innerWidth, cel = innerWidth < 861, H = chica ? 30 : cel ? 44 : 52, paso = chica ? (cel ? 90 : 120) : cel ? 110 : 150;
+    if(!W) return;
+    var n = Math.max(3, Math.round(W / paso)), s = W / n, cae = chica ? 8 : cel ? 16 : 19, dd = "M0 2", focos = "", k = 0;
     for(var i = 0; i < n; i++){
       var x0 = i * s; dd += " Q" + (x0 + s/2) + " " + (2 + cae*2) + " " + (x0 + s) + " 2";
       for(var j = 1; j <= 2; j++){ /* dos foquitos por curva, sobre el cable */
-        var tt = j / 3, x = x0 + s*tt, y = 2 + 2*tt*(1-tt)*cae*2, c = COL[k % 3], r = cel ? 5.2 : 6.4;
+        var tt = j / 3, x = x0 + s*tt, y = 2 + 2*tt*(1-tt)*cae*2, c = COL[k % 3], r = chica ? 3.8 : cel ? 5.2 : 6.4;
         focos += '<g class="nv-foco" style="--c:' + c + ';--d:-' + ((k*0.73) % 3).toFixed(2) + 's;--t:' + (2.2 + (k*0.41) % 1.4).toFixed(2) + 's">'
           + '<rect class="nv-cap" x="' + (x - r*0.45) + '" y="' + (y - 1) + '" width="' + (r*0.9) + '" height="' + (r*0.75) + '" rx="1.2"/>'
           + '<g class="nv-b"><ellipse cx="' + x + '" cy="' + (y + r*0.6 + r*1.05) + '" rx="' + r + '" ry="' + (r*1.3) + '" fill="' + c + '"/>'
@@ -8223,17 +8235,22 @@ var PP_NAVIDAD = "auto"; /* "auto" = del 1 dic al 6 ene · "si" = siempre · "no
     wrap.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><path class="nv-cable" d="' + dd + '"/>' + focos + '</svg>';
   }
   luces(); var rz; addEventListener("resize", function(){ clearTimeout(rz); rz = setTimeout(luces, 150); });
+  addEventListener("hashchange", function(){ setTimeout(luces, 30); });
+  new MutationObserver(function(){ setTimeout(luces, 30); }).observe(document.querySelector("main") || document.body, {attributes:true, subtree:true, attributeFilter:["hidden"]});
 
-  /* nieve */
-  var nv = document.createElement("div"); nv.className = "nv-nieve"; nv.setAttribute("aria-hidden","true");
-  var cel0 = innerWidth < 861, N = cel0 ? 26 : 46, h = "";
+  /* nieve (en las demás páginas: pocos copitos, chiquitos, solo arriba) */
+  function nieve(host, poca){
+  var nv = document.createElement("div"); nv.className = "nv-nieve" + (poca ? " nv-poca" : ""); nv.setAttribute("aria-hidden","true");
+  var cel0 = innerWidth < 861, N = poca ? (cel0 ? 7 : 14) : cel0 ? 26 : 46, h = "";
   for(var i = 0; i < N; i++){
-    var r = Math.random, s = (3 + r()*5).toFixed(1);
+    var r = Math.random, s = (poca ? 2.5 + r()*3 : 3 + r()*5).toFixed(1);
     h += '<i style="--x:' + (r()*100).toFixed(1) + '%;--s:' + s + 'px;--o:' + (.55 + r()*.45).toFixed(2) + ';--dur:' + (9 + r()*9).toFixed(1) + 's;--del:-' + (r()*18).toFixed(1) + 's;--v:' + (2.5 + r()*2.5).toFixed(1) + 's;--w:' + (6 + r()*14).toFixed(0) + 'px"></i>';
   }
-  nv.innerHTML = h; hero.insertBefore(nv, hero.firstChild);
-  function alto(){ nv.style.setProperty("--h", (hero.offsetHeight + 24) + "px"); }
+  nv.innerHTML = h; host.insertBefore(nv, host.firstChild);
+  function alto(){ nv.style.setProperty("--h", ((poca ? 300 : host.offsetHeight) + 24) + "px"); }
   alto(); addEventListener("resize", alto); addEventListener("load", alto);
+  }
+  nieve(hero, false);
 
   /* gorrito sobre la P */
   var h1 = hero.querySelector("h1");
