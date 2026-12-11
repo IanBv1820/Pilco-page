@@ -1082,7 +1082,7 @@ window.CF = (function(){
   });
 
   /* ---------- exportar a Excel (.xlsx con filtros) ---------- */
-  var COLS = [["Código",16],["Artículo",46],["Categoría",14],["Subcategoría",18],["Familia",24],["Tipo / Material",16],["Medida",16],["Variante / Acabado",16],["Color",13],["Tapa incluida",9],["Tapa que usa (código)",18],["Marca",15],["Precio 1",10],["Precio 2",10],["Precio 3",10],["Precio mayorista",11],["Presentación",15],["Paquetes por bulto",10],["Sin stock",9],["Descripción",40]];
+  var COLS = [["Código",16],["Artículo",46],["También se escribe",20],["Categoría",14],["Subcategoría",18],["Familia",24],["Tipo / Material",16],["Medida",16],["Variante / Acabado",16],["Color",13],["Tapa incluida",9],["Tapa que usa (código)",18],["Marca",15],["Precio 1",10],["Precio 2",10],["Precio 3",10],["Precio mayorista",11],["Presentación",15],["Paquetes por bulto",10],["Sin stock",9],["Descripción",40]];
   function buildRows(){
     var rows = [];
     var all = products.map(function(p){ return (cur && cur.id === p.id) ? cur : normalize(clone(p)); });
@@ -1090,13 +1090,31 @@ window.CF = (function(){
     all.sort(function(a, b){ return (a.linea||"").localeCompare(b.linea||"") || (a.nombre||"").localeCompare(b.nombre||""); }).forEach(function(p){
       activeRows(p).forEach(function(r){
         var vac = [r.va, r.a].filter(Boolean).join(" · ");
-        /* nombre completo del artículo, como se leería en una factura */
-        var art = [p.nombre, r.tf, r.m, r.va, r.a, r.c, r.t === "Con tapa" ? "con tapa" : ""].filter(Boolean).join(" ") + (r.mf ? " (" + r.mf + ")" : "");
+        var art = nombreArt(p, r);
         var tcode = ""; if(r.tapa){ var tid = r.tapa.split("|")[0], tk = r.tapa.slice(tid.length + 1), tp = all.filter(function(x){ return x.id === tid; })[0]; if(tp){ var tr = activeRows(tp).filter(function(x){ return key(x) === tk; })[0]; if(tr) tcode = tr.codigo || ([tp.nombre, tr.m].join(" ")); } }
-        rows.push([r.codigo || "", art, p.linea || "", p.tipo || "", p.nombre || "", r.tf || "", r.m || "", vac, r.c || "", r.t === "Con tapa" ? "Sí" : "", tcode, r.mf || "", r.p1, r.p2, r.p3, r.may, r.pres || p.pres || "", p.bulto && r.pb != null ? r.pb : null, r.sinStock ? "Sí" : "", p.desc || ""]);
+        rows.push([r.codigo || "", art, palabras(r), p.linea || "", p.tipo || "", p.nombre || "", r.tf || "", r.m || "", vac, r.c || "", r.t === "Con tapa" ? "Sí" : "", tcode, r.mf || "", r.p1, r.p2, r.p3, r.may, r.pres || p.pres || "", p.bulto && r.pb != null ? r.pb : null, r.sinStock ? "Sí" : "", p.desc || ""]);
       });
     });
+    /* si dos artículos quedan con el mismo nombre, se distinguen por la presentación (Rollo x50m, Paquete x100…) */
+    var veces = {}; rows.forEach(function(x){ veces[x[1]] = (veces[x[1]] || 0) + 1; });
+    rows.forEach(function(x){ if(veces[x[1]] > 1 && x[17]) x[1] += " · " + x[17]; });
     return rows;
+  }
+  /* nombre del artículo como lo diría un empleado: si la «medida» ya nombra el producto
+     (Limpión, Cuchara Sopera, Envase C-5…) va sola, sin la familia delante; si es solo
+     un tamaño (3×4, 8 oz, Pequeña (s-2)…) se antepone la familia (Fundas Plásticas 3×4) */
+  var TAMANO = /^(peque[ñn][oa]s?|median[oa]s?|grandes?|extra|jumbo|mini|gigantes?|industrial|semi|litros?|gal[oó]n|onzas?|metros?|unidad(es)?)$/i;
+  function nombraProducto(m){ return (String(m || "").match(/[a-záéíóúñü]{4,}/gi) || []).some(function(w){ return !TAMANO.test(w); }); }
+  function nombreArt(p, r){
+    var tf = r.tf && (p.nombre || "").toLowerCase().indexOf(r.tf.toLowerCase()) < 0 ? r.tf : "";  /* «Fundas de Rollo Rollo» → «Fundas de Rollo» */
+    var base = nombraProducto(r.m) ? [r.m, r.tf] : [p.nombre, tf, r.m];
+    return base.concat([r.va, r.a, r.c, r.t === "Con tapa" ? "con tapa" : ""]).filter(Boolean).join(" ") + (r.mf ? " (" + r.mf + ")" : "");
+  }
+  /* cómo lo puede escribir alguien: 3x4, 3*4, 3 x 4 */
+  function palabras(r){
+    var m = String(r.m || ""), out = [];
+    if(/\d\s*×\s*\d/.test(m)) [" x ", "x", "*"].forEach(function(s){ out.push(m.replace(/\s*×\s*/g, s)); });
+    return out.join(" | ");
   }
   /* .xlsx armado a mano: un zip sin compresión con lo mínimo que Excel necesita */
   function xmlEsc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ""); }
@@ -1110,7 +1128,7 @@ window.CF = (function(){
       x += '<row r="' + (ri + 1) + '">';
       r.forEach(function(v, ci){
         if(v == null || v === "") return;
-        var ref = colName(ci) + (ri + 1), st = ri === 0 ? ' s="1"' : (ci >= 12 && ci <= 15 ? ' s="2"' : "");
+        var ref = colName(ci) + (ri + 1), st = ri === 0 ? ' s="1"' : (ci >= 13 && ci <= 16 ? ' s="2"' : "");
         if(typeof v === "number" && isFinite(v)) x += '<c r="' + ref + '"' + st + '><v>' + v + '</v></c>';
         else x += '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(v) + '</t></is></c>';
       });
