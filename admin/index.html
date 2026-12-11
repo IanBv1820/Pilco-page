@@ -208,7 +208,7 @@ tr.mstart td{border-top:2px solid var(--sky-mid)}
     <div class="brand"><b>Pilco<span>&amp;</span>Pilco</b><small>Administrador de productos</small></div>
     <div class="top-actions">
       <span class="status" id="status" aria-live="polite">Conectando…</span>
-      <button class="btn btn-ghost" type="button" id="export">Descargar todo (CSV)</button>
+      <button class="btn btn-ghost" type="button" id="export">Descargar Excel</button>
     </div>
   </div>
 </header>
@@ -377,7 +377,7 @@ window.CF = (function(){
   function arrancar(){
     return api("GET", "/api/sesion").then(function(s){ if(!s.configurado) throw new Error("sin configurar"); if(!s.ok) return login(); });
   }
-  var downloads = {save: function(o){ var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([o.data], {type: "text/csv"})); a.download = o.filename; document.body.appendChild(a); a.click(); a.remove(); return Promise.resolve(true); }};
+  var downloads = {save: function(o){ var a = document.createElement("a"); a.href = URL.createObjectURL(o.data instanceof Blob ? o.data : new Blob([o.data], {type: "text/csv"})); a.download = o.filename; document.body.appendChild(a); a.click(); a.remove(); return Promise.resolve(true); }};
   return {use: function(name){
     if(name === "db") return Promise.resolve({collection: function(){ return col; }});
     if(name === "downloads") return Promise.resolve(downloads);
@@ -1081,29 +1081,78 @@ window.CF = (function(){
     col.doc(id).delete().then(done, function(){ setStatus("No se borró", "err"); });
   });
 
-  /* ---------- exportar CSV ---------- */
-  function csvCell(v){ v = v == null ? "" : String(v); return /[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
-  function buildCSV(){
-    var lines = [["Código","Artículo","Categoría","Subcategoría","Familia","Tipo / Material","Medida","Variante / Acabado","Color","Tapa incluida","Tapa que usa (código)","Marca","Precio 1","Precio 2","Precio 3","Precio mayorista","Presentación","Paquetes por bulto","Sin stock","Descripción"].join(";")];
+  /* ---------- exportar a Excel (.xlsx con filtros) ---------- */
+  var COLS = [["Código",16],["Artículo",46],["Categoría",14],["Subcategoría",18],["Familia",24],["Tipo / Material",16],["Medida",16],["Variante / Acabado",16],["Color",13],["Tapa incluida",9],["Tapa que usa (código)",18],["Marca",15],["Precio 1",10],["Precio 2",10],["Precio 3",10],["Precio mayorista",11],["Presentación",15],["Paquetes por bulto",10],["Sin stock",9],["Descripción",40]];
+  function buildRows(){
+    var rows = [];
     var all = products.map(function(p){ return (cur && cur.id === p.id) ? cur : normalize(clone(p)); });
     if(cur && !cur.id && cur.nombre) all.push(cur);
-    var dec = function(n){ return n == null ? "" : String(n).replace(".", ","); };
     all.sort(function(a, b){ return (a.linea||"").localeCompare(b.linea||"") || (a.nombre||"").localeCompare(b.nombre||""); }).forEach(function(p){
-      activeRows(p).forEach(function(r, i){
-        var tipo = r.tf || "", vac = [r.va, r.a].filter(Boolean).join(" · ");
+      activeRows(p).forEach(function(r){
+        var vac = [r.va, r.a].filter(Boolean).join(" · ");
         /* nombre completo del artículo, como se leería en una factura */
         var art = [p.nombre, r.tf, r.m, r.va, r.a, r.c, r.t === "Con tapa" ? "con tapa" : ""].filter(Boolean).join(" ") + (r.mf ? " (" + r.mf + ")" : "");
         var tcode = ""; if(r.tapa){ var tid = r.tapa.split("|")[0], tk = r.tapa.slice(tid.length + 1), tp = all.filter(function(x){ return x.id === tid; })[0]; if(tp){ var tr = activeRows(tp).filter(function(x){ return key(x) === tk; })[0]; if(tr) tcode = tr.codigo || ([tp.nombre, tr.m].join(" ")); } }
-        lines.push([r.codigo, art, p.linea, p.tipo || "", p.nombre, tipo, r.m, vac, r.c, r.t === "Con tapa" ? "Sí" : "", tcode, r.mf || "", dec(r.p1), dec(r.p2), dec(r.p3), dec(r.may), r.pres || p.pres, p.bulto && r.pb != null ? r.pb : "", r.sinStock ? "Sí" : "", i ? "" : p.desc].map(csvCell).join(";"));
+        rows.push([r.codigo || "", art, p.linea || "", p.tipo || "", p.nombre || "", r.tf || "", r.m || "", vac, r.c || "", r.t === "Con tapa" ? "Sí" : "", tcode, r.mf || "", r.p1, r.p2, r.p3, r.may, r.pres || p.pres || "", p.bulto && r.pb != null ? r.pb : null, r.sinStock ? "Sí" : "", p.desc || ""]);
       });
     });
-    return "﻿" + lines.join("\r\n");
+    return rows;
   }
+  /* .xlsx armado a mano: un zip sin compresión con lo mínimo que Excel necesita */
+  function xmlEsc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ""); }
+  function colName(i){ var s = ""; i++; while(i){ var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - m - 1) / 26; } return s; }
+  function sheetXML(rows){
+    var all = [COLS.map(function(c){ return c[0]; })].concat(rows), last = colName(COLS.length - 1) + all.length;
+    var x = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:' + last + '"/>'
+      + '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+      + '<cols>' + COLS.map(function(c, i){ return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + c[1] + '" customWidth="1"/>'; }).join("") + '</cols><sheetData>';
+    all.forEach(function(r, ri){
+      x += '<row r="' + (ri + 1) + '">';
+      r.forEach(function(v, ci){
+        if(v == null || v === "") return;
+        var ref = colName(ci) + (ri + 1), st = ri === 0 ? ' s="1"' : (ci >= 12 && ci <= 15 ? ' s="2"' : "");
+        if(typeof v === "number" && isFinite(v)) x += '<c r="' + ref + '"' + st + '><v>' + v + '</v></c>';
+        else x += '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(v) + '</t></is></c>';
+      });
+      x += '</row>';
+    });
+    return x + '</sheetData><autoFilter ref="A1:' + last + '"/></worksheet>';
+  }
+  function buildXLSX(){
+    var rows = buildRows();
+    var files = {
+      "[Content_Types].xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+      "_rels/.rels": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+      "xl/workbook.xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Inventario" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">Inventario!$A$1:$' + colName(COLS.length - 1) + '$' + (rows.length + 1) + '</definedName></definedNames></workbook>',
+      "xl/_rels/workbook.xml.rels": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+      "xl/styles.xml": '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot;0.00##"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F3A8A"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>',
+      "xl/worksheets/sheet1.xml": sheetXML(rows)
+    };
+    return zipStore(files);
+  }
+  var CRC = (function(){ var t = [], c, n, k; for(n = 0; n < 256; n++){ c = n; for(k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b){ var c = 0xFFFFFFFF; for(var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zipStore(files){
+    var enc = new TextEncoder(), parts = [], central = [], off = 0;
+    function h(n, len){ var a = []; for(var i = 0; i < len; i++){ a.push(n & 255); n = Math.floor(n / 256); } return a; }
+    Object.keys(files).forEach(function(name){
+      var nm = enc.encode(name), data = enc.encode(files[name]), crc = crc32(data);
+      var common = [].concat(h(20, 2), h(0x0800, 2), h(0, 2), h(0, 2), h(0x21, 2), h(crc, 4), h(data.length, 4), h(data.length, 4), h(nm.length, 2), h(0, 2));
+      var local = new Uint8Array([].concat(h(0x04034b50, 4), common));
+      parts.push(local, nm, data);
+      central.push(new Uint8Array([].concat(h(0x02014b50, 4), h(20, 2), common, h(0, 2), h(0, 2), h(0, 2), h(0, 4), h(off, 4))), nm);
+      off += local.length + nm.length + data.length;
+    });
+    var cdLen = central.reduce(function(s, x){ return s + x.length; }, 0), n = Object.keys(files).length;
+    var end = new Uint8Array([].concat(h(0x06054b50, 4), h(0, 2), h(0, 2), h(n, 2), h(n, 2), h(cdLen, 4), h(off, 4), h(0, 2)));
+    return new Blob(parts.concat(central, [end]), {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  }
+  function hoy(){ var d = new Date(), p = function(n){ return String(n).padStart(2, "0"); }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
   var downloads = null;
   $("export").addEventListener("click", function(){
     if(!downloads){ setStatus("Descarga no disponible", "err"); return; }
-    flush().then(function(){ return downloads.save({filename: "productos-pilco-pilco.csv", data: buildCSV()}); })
-      .then(function(r){ if(r) setStatus("CSV listo ✓", "ok"); }, function(e){ if(e && e.code !== "declined") setStatus("No se descargó", "err"); });
+    flush().then(function(){ return downloads.save({filename: "inventario-pilco-pilco-" + hoy() + ".xlsx", data: buildXLSX()}); })
+      .then(function(r){ if(r) setStatus("Excel listo ✓", "ok"); }, function(e){ if(e && e.code !== "declined") setStatus("No se descargó", "err"); });
   });
 
   /* ---------- arranque ---------- */
