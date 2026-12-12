@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* v80: modo noche automático (18:30–06:00, hora de Ecuador). Sutil: morado muy oscuro, acentos naranja suaves, sin parpadeos */
 html.night{color-scheme:dark;
   --bg:#0F0C17; --surface:#17131F; --ink:#ECE7F4; --muted:#A79FBA; --line:#2B2438;
@@ -75,7 +74,23 @@ html.cargando body{visibility:hidden}
   window.ppTema = function(t){ mem = t || ""; try{ if(t) localStorage.setItem("pp-tema", t); else localStorage.removeItem("pp-tema"); }catch(e){} apply(); };
 })();
 </script>
-<title>Pilco&amp;Pilco Negocios Unidos</title>
+<title>Pilco&amp;Pilco · Tienda de desechables en Quito</title>
+<!-- dic 2026: vista previa al compartir el link (WhatsApp, Facebook), ícono, color de la barra del celular y datos del negocio para Google -->
+<meta name="theme-color" content="#0E1110">
+<link rel="icon" href="img/icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icono-180.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_EC">
+<meta property="og:site_name" content="Pilco&amp;Pilco Negocios Unidos">
+<meta property="og:title" content="Pilco&amp;Pilco · Tienda de desechables en Quito">
+<meta property="og:description" content="Vasos, tarrinas, fundas, portacomidas, cubiertos y más. Arma tu pedido y envíalo por WhatsApp; retiras en el local.">
+<meta property="og:url" content="https://descartables-pyp.2j6dtmfc5j.workers.dev/">
+<meta property="og:image" content="https://descartables-pyp.2j6dtmfc5j.workers.dev/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Pilco&amp;Pilco, tienda de desechables en Quito">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Store","name":"Pilco&Pilco Negocios Unidos","description":"Tienda de desechables en Quito: vasos, tarrinas, fundas, portacomidas, cubiertos, sorbetes y artículos de aseo. Pedidos por WhatsApp y retiro en el local.","url":"https://descartables-pyp.2j6dtmfc5j.workers.dev/","image":"https://descartables-pyp.2j6dtmfc5j.workers.dev/img/og.jpg","logo":"https://descartables-pyp.2j6dtmfc5j.workers.dev/img/icono-180.png","telephone":"+593998861867","address":{"@type":"PostalAddress","streetAddress":"Av. Lizardo Ruiz y Díaz Arias","addressLocality":"Quito","addressRegion":"Pichincha","addressCountry":"EC"},"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"07:00","closes":"18:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Saturday","opens":"07:30","closes":"18:00"}],"priceRange":"$"}</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="description" content="Distribuidora de desechables y plástico duro en Quito. Revisa el catálogo y envía tu orden de pedido por WhatsApp.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -6058,7 +6073,8 @@ html.night .ix-v-side{background:#2C323B}
     var nl = newLine(it); if(withQty(it)){ nl.qty = pend[it.key] || 1; delete pend[it.key]; }
     var pbk = pendBk[it.key], Bf = fBk(it); if(pbk && pbk.on && Bf){ nl.qty = bkFix(pbk, Bf.pb); nl.bk = {n: pbk.n, s: pbk.s, w: Bf.w, pb: Bf.pb}; } delete pendBk[it.key];
     if(b.closest(".pmenu") && pmTf[it.key]) nl.sel.tf = pmTf[it.key];
-    if(b.closest(".hmenu") && halRow(it, hmEff(it))) nl.sel.c = hmEff(it);
+    var hr = b.closest(".hmenu") && halRow(it, hmEff(it));
+    if(hr){ nl.sel.c = hmEff(it); if(hr.pres && valsOf(it.rows, "pres").length > 1) nl.sel.pres = hr.pres; } /* dic 2026: sin la presentación (x90 / x80) el carrito decía «Falta elegir opciones» y no la sumaba */
     if(b.closest(".fmenu") && fmCs(it).length > 1) nl.sel.c = fmCEff(it);
     if(b.closest(".bmenu")) basToSel(it, nl.sel);
     cart.push({key: it.key, lines: [nl]}); save(); renderCart(); flyToCart(b);
@@ -6646,9 +6662,14 @@ html.night .ix-v-side{background:#2C323B}
     ["img/vasos-plastico.webp", "img/vasos-pet.webp", "img/vasos-termico.webp", "img/tarrinas-plastico.webp", "img/tarrinas-pet.webp", "img/tarrinas-termico.webp"].forEach(add); /* v123: fotos del menú de Vasos */
     Object.keys(BNR_POP).forEach(function(k){ var b = BNR_POP[k]; if(typeof b === "string") add(b); else { add(night && b.noche ? b.noche : b.src); add(night ? b.src : b.noche); } });
     Object.keys(LINE_IMG).forEach(function(k){ add(night && LINE_IMG_NOCHE[k] || LINE_IMG[k]); });
-    var go = function(){ var keep = window.__pre = []; urls.forEach(function(u){ var im = new Image(); im.decoding = "async"; im.src = u; keep.push(im); }); };
+    var done = false, go = function(){ if(done) return; done = true; var keep = window.__pre = []; urls.forEach(function(u){ var im = new Image(); im.decoding = "async"; im.src = u; keep.push(im); }); };
     var idle = function(){ (window.requestIdleCallback || function(f){ setTimeout(f, 300); })(go); };
-    if(document.readyState === "complete") idle(); else window.addEventListener("load", idle);
+    /* dic 2026: antes se bajaban al abrir cualquier pantalla (~1,1 MB en el Inicio, que no las muestra). Ahora al ir al catálogo o al carrito, o apenas se toca/apunta un enlace hacia el catálogo */
+    var enCat = function(){ return /^#(catalogo|pedido)/.test(location.hash); };
+    var arm = function(){ if(enCat()) return idle();
+      window.addEventListener("hashchange", function h(){ if(enCat()){ window.removeEventListener("hashchange", h); idle(); } });
+      ["pointerdown", "mouseover", "focusin"].forEach(function(ev){ document.addEventListener(ev, function f(e){ var t = e.target.closest && e.target.closest('a[href^="#catalogo"],[data-go="catalogo"]'); if(t){ document.removeEventListener(ev, f, true); go(); } }, true); }); };
+    if(document.readyState === "complete") arm(); else window.addEventListener("load", arm);
   })();
 
 })();
@@ -7845,6 +7866,32 @@ section.ix.ix-lines{padding-top:clamp(20px,3vw,36px)}
             mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='20' r='1.5'/%3E%3Ccircle cx='18' cy='20' r='1.5'/%3E%3Cpath d='M2 3h3l2.4 12.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H6'/%3E%3C/svg%3E") center/contain no-repeat}
   html body .nav a.pill.pill b:not([hidden]){position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;margin:0;border-radius:999px;font-size:11px;font-weight:700;line-height:19px;text-align:center;background:#C9F24E;color:#0E1110;box-shadow:0 0 0 2px var(--bg);transform:none!important}
 }
+/* ===== Revisión de dic 2026: dedos y ojos (botones de 44 px y letras de mínimo 12 px) ===== */
+/* − y + de cantidad: 44 px de ancho (antes 38) y cajas de 46 de alto; las que ya eran más altas no cambian */
+html body .cq{height:46px;max-width:200px}
+html body .cq button{width:44px}
+html body .vt-buy .cq{height:auto}
+html body .bk-row .cq{height:46px;flex-basis:148px;max-width:148px}
+/* Carrito: el − / + medía 30 × 30, los botones de color y presentación 33 de alto, el basurero 38 */
+html body .ci-qty button,html body .pres-list .ci-qty button{width:44px;height:44px;font-size:1.15rem}
+html body .ci-qty input.qin,html body .pres-list .ci-qty input.qin{height:44px}
+html body .ci-qty{border-radius:10px}
+html body #view-pedido .opt{min-height:44px}
+html body .g-rm{width:44px;height:44px}
+/* Se ven igual, pero se tocan en un área más grande (invisible) */
+.vt-dry::after{content:"";position:absolute;inset:-8px -4px}
+.bk-link{position:relative}
+.bk-link::after{content:"";position:absolute;inset:-5px 0}
+#view-pedido .lk{position:relative}
+#view-pedido .lk::after{content:"";position:absolute;inset:-7px -4px}
+#view-pedido .other-box summary{padding-block:9px}
+html body .hmenu .hm-arr{width:44px;height:44px} /* flechas del carrusel de haladeras (38 px) */
+.toast button{position:relative}
+.toast button::after{content:"";position:absolute;inset:-8px -4px} /* «Ver carrito» del aviso: 28 px a la vista, 44 para el dedo */
+/* Letras: medían de 9 a 11,8 px (en haladeras, 9 px). Ahora 12 px como mínimo */
+html body :is(.ix-hoy b, .brand small, .pf-b small, .rel-lab, .fm-lab, .pm-lab, .fm-lb small, .ptable th, .ptable th small, .ptable td small, .lbtag, small.from, .pm-n small, .vt-lbl, .b-tapa, .bas-cap, .step-tag, .mprice .vary, .vt-zones button small, .hm-scap, #hm-cap, .hm-progress>span, .field>span){font-size:12px!important}
+#view-catalogo h3 > small:not(.oz){font-size:12px!important}
+@media (max-width:860px){html body .bnr-c span,html body .bnr-c span b{font-size:12px!important}} /* en PC ya miden 12,5 */
 </style>
 <script>
 /* v211: título de la portada en palabras (para el golpe) y la cortina entre pantallas */
@@ -8285,6 +8332,4 @@ var PP_NAVIDAD = "auto"; /* "auto" = del 1 dic al 6 ene · "si" = siempre · "no
 })();
 </script>
 <!-- ================= FIN NAVIDAD ================= -->
-</body></html>
-</body></html>
 </body></html>
