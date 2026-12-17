@@ -5325,7 +5325,8 @@ html.night .ix-v-side{background:#2C323B}
     300: {mf: /dalmau|clapfoil/i, d: [33, 9.2, 9.2], f: {fr: "alc300-fr", bk: "alc300-bk", lp: "alc300-lp", ln: "alc300-ln", ar: "alc300-ar", ab: "alc300-ab"}},
     /* caja de 150 m Goldery (Ian, 17 dic 2026): frente, atrás y las dos puntas (roja a la izquierda, naranja a la derecha); arriba repite el frente */
     150: {d: [33, 9.5, 9.5], f: {fr: "alc150-fr", bk: "alc150-bk", lp: "alc150-lp", ln: "alc150-ln", ar: "alc150-ar", ab: "alc150-ab"}, sh: "alc150-ex"}};
-  var PP_ALU_PK = {8: {lado: "alu8-lado", faja: "alu8-faja", punta: "alu8-punta", L: 31, fl: 2.4, fs: 1.3}};
+  /* repuesto 8 m desde la ficha HD de Ian (17 dic 2026): la faja roja ya viene impresa en el lado (nf: sin faja aparte) */
+  var PP_ALU_PK = {8: {lado: "alu8-lado", faja: "alu8-faja", punta: "alu8-punta", L: 31, fl: 2.4, fs: 1.04, nf: true}};
   function pp3AluPkInit(){
     var G = new THREE.Group(); G3.pivot.add(G); G3.aluG = G;
     var M = function(o){ return new THREE.MeshStandardMaterial(Object.assign({roughness: .82, metalness: 0, color: 0xffffff, emissive: 0x2a2a2a}, o)); };
@@ -5382,6 +5383,7 @@ html.night .ix-v-side{background:#2C323B}
       }
     }
     G3.aluG.visible = G3.apkey === key;
+    G3.ak.faja.visible = G3.ak.fajaIn.visible = G3.ak.fajaBk.visible = !Q.nf;
     var k = Math.max(.2, v / R); G3.aluG.scale.set(1, k, k); /* entra creciendo, como los rollos */
     var Rs = R * Q.fs;
     G3.shadow.scale.set(Q.L * 1.25, Rs * 3.2, 1); G3.shadow.position.set(0, .02, 0);
