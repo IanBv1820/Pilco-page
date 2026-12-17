@@ -426,6 +426,16 @@ html.night .vt{--stage-hi:#2A2338;--floor:rgba(0,0,0,.5)}
 .pp-flat img{border-radius:50%;filter:drop-shadow(0 10px 14px rgba(29,43,58,.22))}
 .pp .vt-shelf button img{border-radius:50%}
 .pp .vt-shelf button[disabled]{opacity:.45;cursor:not-allowed}
+.pp .vt-shelf.alu{gap:8px;border-bottom:0;padding:10px 2px 6px;flex-wrap:wrap;justify-content:center;overflow:visible}
+@media (max-width:560px){.pp .vt-shelf.alu button{width:calc(33.3% - 6px)}}
+.pp .vt-shelf.alu button{width:104px;padding:10px 6px 8px;gap:8px;border:1.5px solid var(--line);background:transparent;transform:none}
+.pp .vt-shelf.alu button .th{display:flex;align-items:center;justify-content:center;width:92px;height:34px;font-style:normal}
+.pp .vt-shelf.alu button .th img{max-width:92px;max-height:34px;width:auto;height:auto;border-radius:3px;box-shadow:0 2px 5px rgba(29,43,58,.18)}
+.pp .vt-shelf.alu button span{display:flex;flex-direction:column;align-items:center;gap:1px;font-family:inherit;line-height:1.15}
+.pp .vt-shelf.alu button span b{font-size:.95rem;font-weight:700;color:var(--ink)}
+.pp .vt-shelf.alu button span small{font-size:.74rem;color:var(--muted)}
+.pp .vt-shelf.alu button[aria-pressed="true"]{border-color:var(--sky);background:var(--sky-soft)}
+.pp .vt-shelf.alu button[aria-pressed="true"] span b{color:var(--sky)}
 .pp-only{font-size:.82rem;color:var(--muted);margin:8px 0 0}
 .vt-sw[data-c="kraft"]{background:#B98957}
 .pp .qin.pop{animation:pmpop .3s ease}
@@ -5010,7 +5020,14 @@ html.night .ix-v-side{background:#2C323B}
   }
   function ppShelf(){
     var P = ppCurP(), sh = $("pp-shelf"), html;
-    if(P.p.kind === "roll"){
+    sh.classList.toggle("alu", !!P.p.metal);
+    if(P.p.metal){ /* papel aluminio (Ian, 17 dic 2026): tarjetas iguales con la foto de cada presentación, no a escala */
+      html = P.items.map(function(e, i){
+        var src = e.ph ? "img/papel/" + e.ph.f.fr.replace(/-fr$/, "-th") + ".webp" : e.pk === "Repuesto" && PP_ALU_PK[e.n] ? "img/papel/alu" + e.n + "-th.webp" : "",
+          th = src ? '<img src="'+src+'" alt="" decoding="async">' : '<svg viewBox="0 0 96 24" width="96" height="24" aria-hidden="true"><defs><linearGradient id="ppag'+i+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9CED3"/><stop offset=".35" stop-color="#F4F6F8"/><stop offset=".7" stop-color="#AEB5BC"/><stop offset="1" stop-color="#8E959C"/></linearGradient></defs><rect x="1" y="1" width="94" height="22" rx="4" fill="url(#ppag'+i+')"/></svg>',
+          sub = e.out ? "Agotado" : e.dup ? e.sub : (e.pk || "Rollo");
+        return '<button type="button" data-pi="'+i+'" aria-pressed="'+(i === ppm.i)+'" aria-label="'+esc(P.p.name+" "+ppLab(P, e)+(e.out ? " (agotado)" : ""))+'"'+(e.out ? ' disabled' : '')+'><i class="th">'+th+'</i><span><b>'+dec(e.n)+' m</b><small>'+esc(sub.charAt(0).toUpperCase() + sub.slice(1))+'</small></span></button>'; }).join("");
+    } else if(P.p.kind === "roll"){
       var mx = Math.max.apply(null, P.items.map(function(e){ return e.D; })), s = 66 / mx;
       html = P.items.map(function(e, i){ var d = Math.round(e.D * s), f = ppFace(P, e, ppColor(e));
         return '<button type="button" data-pi="'+i+'" aria-pressed="'+(i === ppm.i)+'" aria-label="'+esc(P.p.name+" "+ppLab(P, e))+'"'+(e.out ? ' disabled' : '')+'><img src="'+ppFaceSrc(P, e, ppColor(e))+'" width="'+d+'" height="'+d+'" alt="" decoding="async"><span>'+(e.dup ? dec(e.n) + ' m<br><small style="font-size:.86em;opacity:.8">' + esc(e.sub) + '</small>' : esc(ppLab(P, e)))+'</span></button>'; }).join("");
@@ -5021,7 +5038,7 @@ html.night .ix-v-side{background:#2C323B}
         return '<button type="button" data-pi="'+i+'" aria-pressed="'+(i === ppm.i)+'" aria-label="'+esc(P.p.name+" "+ppLab(P, e))+'"'+(e.out ? ' disabled' : '')+'><svg width="'+(w+2)+'" height="'+(h+2)+'" viewBox="0 0 '+(w+2)+' '+(h+2)+'" aria-hidden="true"><rect x="1" y="1" width="'+w+'" height="'+h+'" rx="2" fill="#F6F6F2" stroke="#9FB4C8"/></svg><span>'+esc(ppLab(P, e))+'</span></button>'; }).join("");
     }
     sh.innerHTML = html;
-    $("pp-hint").textContent = P.items.length > 1 ? "En la repisa están a escala entre sí." : "";
+    $("pp-hint").textContent = P.items.length > 1 && !P.p.metal ? "En la repisa están a escala entre sí." : "";
   }
   function ppInfo(){
     var P = ppCurP(), e = ppCurE(), c = ppColor(e), roll = P.p.kind === "roll";
@@ -5489,12 +5506,12 @@ html.night .ix-v-side{background:#2C323B}
     var pack = P.p.kind === "pack" || !!(ppCurE() && ppCurE().ph), fov = G3.cam.fov * Math.PI / 180, Rmax, need, ty;
     if(pack){ /* cada paquete se encuadra a su tamaño (van de 12 a 36 cm); la repisa muestra la escala entre ellos */
       var e = ppCurE(), oc = Math.max(1.4, Math.max(e.fw, e.H, e.fd) * .09);
-      Rmax = e.H / 2 + .5; need = Math.max(e.H * 2.4, (Math.sqrt(e.fw * e.fw + e.fd * e.fd) + oc * 4) * 1.12); ty = Rmax * .9;
+      Rmax = e.H / 2 + .5; need = e.ph ? Math.max(e.H * 2.4, Math.sqrt(e.fw * e.fw + e.fd * e.fd) * .82) : Math.max(e.H * 2.4, (Math.sqrt(e.fw * e.fw + e.fd * e.fd) + oc * 4) * 1.12); ty = Rmax * .9; /* cajas de aluminio más cerca (Ian, 17 dic) */
     } else { /* encuadre fijo para el rollo más grande del producto: así se nota la diferencia de tamaño (con aire arriba para la cota del ancho) */
-      Rmax = Math.max.apply(null, P.items.map(function(e){ return e.D / 2; })); need = Math.max(Rmax * 4.1, (ppCurE().W || P.p.W) * 1.3); ty = Rmax * 1.3; /* aluminio: 30 cm de ancho y Ø chico, manda el ancho */
+      Rmax = Math.max.apply(null, P.items.map(function(e){ return e.D / 2; })); need = Math.max(Rmax * 4.1, (ppCurE().W || P.p.W) * (P.p.metal ? .95 : 1.3)); ty = Rmax * 1.3; /* aluminio: 30 cm de ancho y Ø chico, manda el ancho */
     }
     var E0 = ppCurE(), Q0 = P.p.metal && E0 && E0.pk === "Repuesto" && PP_ALU_PK[E0.n];
-    if(Q0){ Rmax = E0.D / 2 * Q0.fs; need = (Q0.L + 2 * Q0.fl) * .84; ty = Rmax * 1.5; } /* el repuesto se encuadra a su tamaño, como los paquetes */
+    if(Q0){ Rmax = E0.D / 2 * Q0.fs; need = (Q0.L + 2 * Q0.fl) * .64; ty = Rmax * 1.5; } /* el repuesto se encuadra a su tamaño, como los paquetes */
     var d = Math.max(need / (2 * Math.tan(fov / 2)), need * 1.5 / (2 * Math.tan(fov / 2) * G3.cam.aspect));
     G3.cam.position.set(0, ty + d * Math.sin(G3.pitch), d * Math.cos(G3.pitch));
     G3.cam.lookAt(0, ty * .78, 0);
@@ -7671,6 +7688,10 @@ html.night #view-catalogo .hmenu :is(.hm-bar,.hm-stage){--hv-bg:#DCD4C7;--hv-sta
 /* repisa: el tamaño elegido en azul marino (de noche, crema), como el resto de lo elegido */
 #view-catalogo .vt-shelf button[aria-pressed="true"] span{color:var(--pp-navy)}
 html.night #view-catalogo .vt-shelf button[aria-pressed="true"] span{color:#EDE6DC}
+#view-catalogo .pp .vt-shelf.alu button[aria-pressed="true"]{border-color:var(--pp-navy)}
+#view-catalogo .pp .vt-shelf.alu button[aria-pressed="true"] span b{color:var(--pp-navy)}
+html.night #view-catalogo .pp .vt-shelf.alu button[aria-pressed="true"]{border-color:#EDE6DC}
+html.night #view-catalogo .pp .vt-shelf.alu button[aria-pressed="true"] span b{color:#EDE6DC}
 #view-catalogo .hmenu .hm-bar{justify-content:flex-end}
 #view-catalogo .hm-stamp>span{background:none;-webkit-text-fill-color:currentColor;color:var(--hv-acc);font-size:64px;letter-spacing:-.03em}
 @media (max-width:760px){#view-catalogo .hm-stamp>span{font-size:52px}}
