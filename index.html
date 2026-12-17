@@ -4717,11 +4717,12 @@ html.night .ix-v-side{background:#2C323B}
     x.globalCompositeOperation = "destination-out"; x.beginPath(); x.arc(m, m, (rc - .1) * s, 0, 2 * Math.PI); x.fill();   /* hueco del canuto */
     return (PP_ALF[k] = c.toDataURL("image/png"));
   }
-  function ppFaceSrc(P, e, c){ if(P.p.metal && e.pk === "Repuesto" && PP_ALU_PK[e.n]) return "img/papel/" + PP_ALU_PK[e.n].punta + ".webp"; return P.p.metal ? ppAluFace(e.D / 2, P.p.core) : "img/papel/" + ppFace(P, e, c) + ".webp"; }
+  function ppFaceSrc(P, e, c){ if(P.p.metal && e.ph) return "img/papel/" + e.ph.f.lp + ".webp"; if(P.p.metal && e.pk === "Repuesto" && PP_ALU_PK[e.n]) return "img/papel/" + PP_ALU_PK[e.n].punta + ".webp"; return P.p.metal ? ppAluFace(e.D / 2, P.p.core) : "img/papel/" + ppFace(P, e, c) + ".webp"; }
   var ppm = {k: "", i: -1, c: "", q: 1, list: null};
   function ppGeo(k, e){
     var p = PP_PROD[k];
-    if(p.kind === "roll"){ var rc = (p.core || 8.5) / 2; e.D = p.D[e.n] || 2 * Math.sqrt(rc*rc + e.n * 100 * p.e / Math.PI); e.W = (p.Wn && p.Wn[e.n]) || p.W; }
+    if(p.kind === "roll"){ var rc = (p.core || 8.5) / 2; e.D = p.D[e.n] || 2 * Math.sqrt(rc*rc + e.n * 100 * p.e / Math.PI); e.W = (p.Wn && p.Wn[e.n]) || p.W;
+      if(p.metal && e.pk === "Caja" && PP_ALC[e.n]){ var qb = PP_ALC[e.n]; e.fw = qb.d[0]; e.H = qb.d[1]; e.fd = qb.d[2]; e.ph = qb; } }
     else if(p.ph && p.ph[e.n]){ var q = p.ph[e.n]; e.fw = q.d[0]; e.H = q.d[1]; e.fd = q.d[2]; e.ph = q; }
     else { var d = (p.dims && p.dims[e.n]) || [p.fw, p.fd]; e.fw = d[0]; e.fd = d[1]; e.H = e.n * p.per; }
   }
@@ -4735,10 +4736,16 @@ html.night .ix-v-side{background:#2C323B}
       if(!n){ x = /(\d+(?:[.,]\d+)?)\s*m\b/i.exec(it.label || (rows[0] && rows[0].tf) || ""); n = x ? parseFloat(x[1].replace(",", ".")) : 0; } /* aluminio: el metraje va en el tipo («8 m») */
       var cols = PP_PROD[k].noCol ? [] : valsOf(rows, "c").filter(Boolean), def = PP_PROD[k].def;
       cols.sort(function(a, b){ return (b === def) - (a === def); });
+      var pcs = PP_PROD[k].noCol ? valsOf(it.rows, "c").filter(Boolean) : [];
+      if(pcs.length > 1){ /* aluminio de 8 m (Ian, 17 dic 2026): el mismo metraje en repuesto y en caja → dos presentaciones en la repisa */
+        pcs.sort(function(a, b){ return (b === "Repuesto") - (a === "Repuesto"); });
+        pcs.forEach(function(pc){ var e2 = {it: it, n: n, cols: [""], pc: pc, pk: pc, dup: true, out: !it.rows.some(function(r){ return !r.out && (r.c || "") === pc; })}; ppGeo(k, e2); (L[k] = L[k] || []).push(e2); });
+        return;
+      }
       var e = {it: it, n: n, cols: cols.length ? cols : [""], out: !ok.length, pk: PP_PROD[k].noCol ? valsOf(rows, "c").filter(Boolean)[0] || "" : ""};
       ppGeo(k, e); (L[k] = L[k] || []).push(e);
     });
-    return PP_ORD.filter(function(k){ return L[k]; }).map(function(k){ L[k].sort(function(a, b){ return a.n - b.n; }); return {k: k, p: PP_PROD[k], items: L[k]}; });
+    return PP_ORD.filter(function(k){ return L[k]; }).map(function(k){ L[k].sort(function(a, b){ return a.n - b.n || (b.pk === "Repuesto") - (a.pk === "Repuesto"); }); return {k: k, p: PP_PROD[k], items: L[k]}; });
   }
   function ppCurP(){ var L = ppm.list || []; return L.filter(function(x){ return x.k === ppm.k; })[0] || L[0] || null; }
   function ppCurE(){ var P = ppCurP(); return P ? P.items[ppm.i] || P.items[0] : null; }
@@ -4748,8 +4755,10 @@ html.night .ix-v-side{background:#2C323B}
     if(byC[e.n]) return byC[e.n];
     var best = "", bd = 1e9; Object.keys(byC).forEach(function(n){ var d = Math.abs(+n - e.n); if(d < bd){ bd = d; best = byC[n]; } }); return best;
   }
-  function ppLab(P, e){ return P.p.kind === "roll" ? dec(e.n) + " m" : "x" + e.n; }
-  function ppRow(e, c){ return e.it.rows.filter(function(r){ return !r.out && (!c || (r.c || "") === c); })[0] || null; }
+  function ppLab(P, e){ return P.p.kind === "roll" ? dec(e.n) + " m" + (e.dup ? " " + e.pc.toLowerCase() : "") : "x" + e.n; }
+  /* se queda quieto de frente (como las servilletas): paquetes, la caja de aluminio y el repuesto de 8 m */
+  function ppFront(){ var P = ppCurP(), e = ppCurE(); return !!P && (P.p.kind === "pack" || !!(e && (e.ph || (P.p.metal && e.pk === "Repuesto" && PP_ALU_PK[e.n])))); }
+  function ppRow(e, c){ c = e.pc || c; return e.it.rows.filter(function(r){ return !r.out && (!c || (r.c || "") === c); })[0] || null; }
   function ppPrice(e, c){ var r = ppRow(e, c), i = r && e.it.p.info[r.v]; return i && typeof i.p === "number" ? i.p : null; }
   function ppDefIdx(P){ var j = -1; P.items.forEach(function(e, i){ if(j < 0 && e.n === P.p.defN && !e.out) j = i; }); if(j < 0) P.items.forEach(function(e, i){ if(j < 0 && !e.out) j = i; }); return Math.max(0, j); }
   function ppOk(g){ return ppBuild(g).length > 0; }
@@ -4997,7 +5006,7 @@ html.night .ix-v-side{background:#2C323B}
     if(P.p.kind === "roll"){
       var mx = Math.max.apply(null, P.items.map(function(e){ return e.D; })), s = 66 / mx;
       html = P.items.map(function(e, i){ var d = Math.round(e.D * s), f = ppFace(P, e, ppColor(e));
-        return '<button type="button" data-pi="'+i+'" aria-pressed="'+(i === ppm.i)+'" aria-label="'+esc(P.p.name+" "+ppLab(P, e))+'"'+(e.out ? ' disabled' : '')+'><img src="'+ppFaceSrc(P, e, ppColor(e))+'" width="'+d+'" height="'+d+'" alt="" decoding="async"><span>'+esc(ppLab(P, e))+'</span></button>'; }).join("");
+        return '<button type="button" data-pi="'+i+'" aria-pressed="'+(i === ppm.i)+'" aria-label="'+esc(P.p.name+" "+ppLab(P, e))+'"'+(e.out ? ' disabled' : '')+'><img src="'+ppFaceSrc(P, e, ppColor(e))+'" width="'+d+'" height="'+d+'" alt="" decoding="async"><span>'+(e.dup ? dec(e.n) + ' m<br><small style="font-size:.86em;opacity:.8">' + esc(e.pc.toLowerCase()) + '</small>' : esc(ppLab(P, e)))+'</span></button>'; }).join("");
     } else {
       var mh = Math.max.apply(null, P.items.map(function(e){ return e.H; })), mw = Math.max.apply(null, P.items.map(function(e){ return e.fw; })), k = Math.min(56 / mh, (P.items.some(function(e){ return e.ph; }) ? 92 : 40) / mw);
       html = P.items.map(function(e, i){ var w = Math.round(e.fw * k), h = Math.max(2, Math.round(e.H * k));
@@ -5013,8 +5022,8 @@ html.night .ix-v-side{background:#2C323B}
     $("pp-nm").textContent = P.p.name;
     $("pp-ml").textContent = P.p.metal ? (e.pk ? e.pk + " · " : "") + dec(e.n) + " m" : roll ? "Rollo x" + dec(e.n) + " m" : "Paquete x" + e.n;
     $("pp-uso").innerHTML = 'Viene bien para: <b>' + esc(P.p.uso) + '</b>';
-    $("pp-srv").innerHTML = P.p.metal ? "<b>" + dec(e.n) + " m × " + dec(e.W) + " cm</b> · Ø " + dec(Math.round(e.D * 2) / 2) + " cm" + (e.pk === "Caja" ? " · en caja con sierra para cortar" : e.pk === "Repuesto" ? " · repuesto, sin caja" : "") : roll ? "<b>" + dec(e.n) + " m</b> de papel · Ø " + dec(Math.round(e.D * 2) / 2) + " cm · canuto " + dec(P.p.core || 8.5) + " cm" : "<b>" + e.n + " " + esc(P.p.what) + "</b> por paquete" + (e.ph ? " · " + dec(e.fw) + " × " + dec(e.H) + " × " + dec(e.fd) + " cm" : "");
-    $("pp-badge").innerHTML = roll ? "<b>" + dec(e.n) + " m</b> · Ø " + dec(Math.round(e.D * 2) / 2) + " cm" : "<b>x" + e.n + "</b> " + esc(P.p.what);
+    $("pp-srv").innerHTML = P.p.metal && e.ph ? "<b>" + dec(e.n) + " m × " + dec(e.W) + " cm</b> · caja de " + dec(e.fw) + " × " + dec(e.H) + " × " + dec(e.fd) + " cm" : P.p.metal ? "<b>" + dec(e.n) + " m × " + dec(e.W) + " cm</b> · Ø " + dec(Math.round(e.D * 2) / 2) + " cm" + (e.pk === "Caja" ? " · en caja con sierra para cortar" : e.pk === "Repuesto" ? " · repuesto, sin caja" : "") : roll ? "<b>" + dec(e.n) + " m</b> de papel · Ø " + dec(Math.round(e.D * 2) / 2) + " cm · canuto " + dec(P.p.core || 8.5) + " cm" : "<b>" + e.n + " " + esc(P.p.what) + "</b> por paquete" + (e.ph ? " · " + dec(e.fw) + " × " + dec(e.H) + " × " + dec(e.fd) + " cm" : "");
+    $("pp-badge").innerHTML = roll && e.ph ? "<b>" + dec(e.n) + " m</b> · en caja" : roll ? "<b>" + dec(e.n) + " m</b> · Ø " + dec(Math.round(e.D * 2) / 2) + " cm" : "<b>x" + e.n + "</b> " + esc(P.p.what);
     var cols = e.cols.filter(Boolean);
     $("pp-colbox").hidden = !cols.length;
     $("pp-cols").innerHTML = cols.map(function(x){ return '<button type="button" data-pc="'+esc(x)+'" aria-pressed="'+(x === c)+'"><span class="vt-sw" data-c="'+esc(norm(x))+'"></span>'+esc(x)+'</button>'; }).join("");
@@ -5032,13 +5041,13 @@ html.night .ix-v-side{background:#2C323B}
   function ppClick(ev){
     var t = ev.target, b;
     if((b = t.closest("[data-pk]"))){ var k = b.dataset.pk; if(k === ppm.k) return; var from = ppTarget(); ppm.k = k; ppm.i = ppDefIdx(ppCurP()); ppm.c = ""; ppm.q = 1; ppHome(); ppZones(); ppShelf(); ppInfo(); ppStage(true, from); return; }
-    if((b = t.closest("[data-pi]"))){ if(b.disabled) return; var i = +b.dataset.pi; if(i === ppm.i) return; ppm.i = i; ppm.q = 1; if(ppCurP().p.kind === "pack") ppHome(); ppInfo(); ppShelf(); ppStage(false); return; }
+    if((b = t.closest("[data-pi]"))){ if(b.disabled) return; var i = +b.dataset.pi; if(i === ppm.i) return; var wf = ppFront(); ppm.i = i; ppm.q = 1; if(wf || ppFront()) ppHome(); ppInfo(); ppShelf(); ppStage(false); return; }
     if((b = t.closest("[data-pc]"))){ if(b.dataset.pc === ppm.c) return; ppm.c = b.dataset.pc; ppInfo(); ppShelf(); G3.key = ""; ppDraw(); return; }
     if((b = t.closest("[data-pq]"))){ ppQ(+b.dataset.pq); return; }
     if((b = t.closest("#pp-add"))){ ppAdd(b); return; }
   }
   function ppAdd(btn){
-    var P = ppCurP(), e = ppCurE(), it = e.it, c = ppColor(e), q = ppm.q;
+    var P = ppCurP(), e = ppCurE(), it = e.it, c = e.pc || ppColor(e), q = ppm.q;
     var multi = valsOf(it.rows, "c").filter(Boolean).length > 1, g = findGroup(it.key);
     var ln = g && g.lines.filter(function(l){ return !l.qtys && !l.bk && l.unit === it.units[0] && (!multi || (l.sel && l.sel.c) === c); })[0];
     if(ln) ln.qty = Math.min(9999, (ln.qty || 0) + q);
@@ -5049,7 +5058,7 @@ html.night .ix-v-side{background:#2C323B}
 
   /* --- escenario: animación del tamaño (radio del rollo o alto del paquete) --- */
   var ppA = {v: 0, raf: 0};
-  function ppTarget(){ var P = ppCurP(), e = ppCurE(); return !P ? 0 : P.p.kind === "roll" ? e.D / 2 : e.H; }
+  function ppTarget(){ var P = ppCurP(), e = ppCurE(); return !P ? 0 : P.p.kind === "roll" && !e.ph ? e.D / 2 : e.H; }
   function ppReduce(){ return matchMedia("(prefers-reduced-motion: reduce)").matches; }
   function ppStage(first, from){
     var P = ppCurP(); if(!P) return;
@@ -5071,7 +5080,7 @@ html.night .ix-v-side{background:#2C323B}
   }
   function ppIs3D(){ var P = ppCurP(), e = ppCurE(); return !!(P && (P.p.kind === "roll" || (e && e.ph)) && PP3.st === 2 && document.getElementById("pp-stage")); }
   var PP_YF = -.45, PP_PF = .3; /* paquetes: de frente con la marca, un poquito de lado */
-  function ppHome(){ var P = ppCurP(), pk = !!P && P.p.kind === "pack"; G3.yaw = pk ? PP_YF : -2.25; G3.pitch = pk ? PP_PF : .32; G3.idleAt = performance.now(); G3.dirty = true; }
+  function ppHome(){ var pk = ppFront(); G3.yaw = pk ? PP_YF : -2.25; G3.pitch = pk ? PP_PF : .32; G3.idleAt = performance.now(); G3.dirty = true; }
   function ppDraw(){
     var st = $("pp-stage"); if(!st) return;
     var P = ppCurP(), e = ppCurE(), c = ppColor(e), roll = P.p.kind === "roll", three = (roll || !!e.ph) && PP3.st === 2;
@@ -5081,7 +5090,8 @@ html.night .ix-v-side{background:#2C323B}
       if(!G3.r) pp3Init();
       if(G3.cv.parentNode !== st) st.insertBefore(G3.cv, $("pp-spin"));
       G3.cv.hidden = false;
-      if(roll && P.p.metal && PP_ALU_PK[e.n] && e.pk === "Repuesto") pp3AluPk(ppA.v, P, e);
+      if(roll && e.ph) pp3Pack(ppA.v, P, e);
+      else if(roll && P.p.metal && PP_ALU_PK[e.n] && e.pk === "Repuesto") pp3AluPk(ppA.v, P, e);
       else if(roll) pp3Build(ppA.v, P, c, P.p.metal ? "alu-" + e.n : ppFace(P, e, c)); else pp3Pack(ppA.v, P, e);
       if(!G3.on){ G3.on = true; pp3Loop(); }
       if(G3.dirty) pp3Render();
@@ -5277,6 +5287,8 @@ html.night .ix-v-side{background:#2C323B}
      rollo con las fotos de Ian (frente con la etiqueta «Papel aluminio», atrás la etiqueta naranja), la faja roja Goldery que lo envuelve
      por delante y abajo, la punta del canuto con el plástico y la funda transparente que sobra en las puntas. Fotos en img/papel/alu8-*.
      Largo del rollo 31 cm (30 de hoja + canuto); la faja es un poco más ancha que el rollo --- */
+  /* la caja de 8 m Goldery «uso doméstico» (Ian, 17 dic 2026): una caja con la foto de cada cara, como las servilletas. Medidas estimadas de las fotos */
+  var PP_ALC = {8: {d: [31.5, 4.3, 4.3], f: {fr: "alc8-fr", bk: "alc8-bk", lp: "alc8-lp", ln: "alc8-ln", ar: "alc8-ar", ab: "alc8-ab"}}};
   var PP_ALU_PK = {8: {lado: "alu8-lado", faja: "alu8-faja", punta: "alu8-punta", L: 31, fl: 2.4, fs: 1.3}};
   function pp3AluPkInit(){
     var G = new THREE.Group(); G3.pivot.add(G); G3.aluG = G;
@@ -5453,7 +5465,7 @@ html.night .ix-v-side{background:#2C323B}
     if(!w || !h || !P) return;
     var r = G3.r, sz = r.getSize(new THREE.Vector2());
     if(sz.x !== w || sz.y !== h){ r.setSize(w, h, false); G3.cam.aspect = w / h; G3.cam.updateProjectionMatrix(); }
-    var pack = P.p.kind === "pack", fov = G3.cam.fov * Math.PI / 180, Rmax, need, ty;
+    var pack = P.p.kind === "pack" || !!(ppCurE() && ppCurE().ph), fov = G3.cam.fov * Math.PI / 180, Rmax, need, ty;
     if(pack){ /* cada paquete se encuadra a su tamaño (van de 12 a 36 cm); la repisa muestra la escala entre ellos */
       var e = ppCurE(), oc = Math.max(1.4, Math.max(e.fw, e.H, e.fd) * .09);
       Rmax = e.H / 2 + .5; need = Math.max(e.H * 2.4, (Math.sqrt(e.fw * e.fw + e.fd * e.fd) + oc * 4) * 1.12); ty = Rmax * .9;
@@ -5476,7 +5488,7 @@ html.night .ix-v-side{background:#2C323B}
     if(!G3.on || !G3.vis || document.hidden || !G3.cv || !document.body.contains(G3.cv) || G3.cv.hidden){ pp3T = 0; return; }
     G3.raf = requestAnimationFrame(function(t){
       var dt = pp3T ? Math.min(.05, (t - pp3T) / 1000) : 0; pp3T = t;
-      var P = ppCurP(), pack = !!P && P.p.kind === "pack";
+      var P = ppCurP(), pack = ppFront();
       var spin = !ppReduce() && !G3.drag && !pack && t - G3.idleAt > 1800;
       if(spin){ G3.yaw += dt * .38; G3.dirty = true; }
       if(pack && !G3.drag && t - G3.idleAt > 2600){
