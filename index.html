@@ -5288,7 +5288,9 @@ html.night .ix-v-side{background:#2C323B}
      por delante y abajo, la punta del canuto con el plástico y la funda transparente que sobra en las puntas. Fotos en img/papel/alu8-*.
      Largo del rollo 31 cm (30 de hoja + canuto); la faja es un poco más ancha que el rollo --- */
   /* la caja de 8 m Goldery «uso doméstico» (Ian, 17 dic 2026): una caja con la foto de cada cara, como las servilletas. Medidas estimadas de las fotos */
-  var PP_ALC = {8: {d: [31.5, 4.3, 4.3], f: {fr: "alc8-fr", bk: "alc8-bk", lp: "alc8-lp", ln: "alc8-ln", ar: "alc8-ar", ab: "alc8-ab"}}};
+  var PP_ALC = {8: {d: [31.5, 4.3, 4.3], f: {fr: "alc8-fr", bk: "alc8-bk", lp: "alc8-lp", ln: "alc8-ln", ar: "alc8-ar", ab: "alc8-ab"}},
+    /* caja de 100 m GoldenWrap (Ian, 17 dic 2026): fotos de frente, atrás y una punta; arriba y abajo van de color liso (no hay foto) */
+    100: {d: [32.5, 6, 6], f: {fr: "alc100-fr", bk: "alc100-bk", lp: "alc100-lp", ln: "alc100-ln", ar: "alc100-ar", ab: "alc100-ab"}}};
   var PP_ALU_PK = {8: {lado: "alu8-lado", faja: "alu8-faja", punta: "alu8-punta", L: 31, fl: 2.4, fs: 1.3}};
   function pp3AluPkInit(){
     var G = new THREE.Group(); G3.pivot.add(G); G3.aluG = G;
