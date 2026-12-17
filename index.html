@@ -2140,12 +2140,14 @@ html.night .ix-v-side{background:#2C323B}
         }
         /* misma combinación con otra marca: el cliente no ve marcas, se queda la primera */
         /* v125: si una está agotada y la otra no, se queda la que hay */
-        var seenB = {}, keepB = []; built.forEach(function(o){ var k = o.base + "|" + o.pres, j = seenB[k];
+        /* excepción (Ian, 17 dic 2026): en papel aluminio cada marca es otra caja (300 m Golden-Pomar y Dalmau), se quedan las dos */
+        var aluB = /alumin/i.test(f.linea || "") && /papel/i.test(f.nombre || "");
+        var seenB = {}, keepB = []; built.forEach(function(o){ var k = o.base + "|" + o.pres + (aluB ? "|" + (o.r.mf || "") : ""), j = seenB[k];
           if(j === undefined){ seenB[k] = keepB.length; keepB.push(o); } else if(keepB[j].r.out && !o.r.out) keepB[j] = o; }); built = keepB;
         var cnt = {}; built.forEach(function(o){ cnt[o.base] = (cnt[o.base] || 0) + 1; });
         p.rows = [];
         built.forEach(function(o){
-          var r = o.r, v = cnt[o.base] > 1 && o.pres ? o.base + " · " + o.pres : o.base, base = v, n = 2;
+          var r = o.r, v = aluB && cnt[o.base] > 1 && r.mf ? o.base + " · " + r.mf : cnt[o.base] > 1 && o.pres ? o.base + " · " + o.pres : o.base, base = v, n = 2;
           while(p.info[v]) v = base + " (" + (n++) + ")";
           var d = dims(r.m || "");
           p.variants.push(v);
@@ -2167,7 +2169,7 @@ html.night .ix-v-side{background:#2C323B}
             if(t.r.out) p.info[v].out = true;
           }
           if(f.esTapa && r.rk && SIRVE[r.rk]) p.sirve[o.m] = (p.sirve[o.m] || []).concat(SIRVE[r.rk]);
-          p.rows.push({v: v, m: o.m, tf: o.tf, va: o.va, a: o.a, c: o.c, t: o.t, tk: o.tk, pres: o.pres, out: !!p.info[v].out, p: p.info[v].p});
+          p.rows.push({v: v, m: o.m, tf: o.tf, va: o.va, a: o.a, c: o.c, t: o.t, tk: o.tk, pres: o.pres, out: !!p.info[v].out, p: p.info[v].p, mf: aluB ? r.mf || "" : undefined});
         });
         out.push(p);
       });
@@ -4722,7 +4724,7 @@ html.night .ix-v-side{background:#2C323B}
   function ppGeo(k, e){
     var p = PP_PROD[k];
     if(p.kind === "roll"){ var rc = (p.core || 8.5) / 2; e.D = p.D[e.n] || 2 * Math.sqrt(rc*rc + e.n * 100 * p.e / Math.PI); e.W = (p.Wn && p.Wn[e.n]) || p.W;
-      if(p.metal && e.pk === "Caja" && PP_ALC[e.n]){ var qb = PP_ALC[e.n]; e.fw = qb.d[0]; e.H = qb.d[1]; e.fd = qb.d[2]; e.ph = qb; } }
+      if(p.metal && e.pk === "Caja" && PP_ALC[e.n] && (!PP_ALC[e.n].mf || PP_ALC[e.n].mf.test(e.mf || ""))){ var qb = PP_ALC[e.n]; e.fw = qb.d[0]; e.H = qb.d[1]; e.fd = qb.d[2]; e.ph = qb; } }
     else if(p.ph && p.ph[e.n]){ var q = p.ph[e.n]; e.fw = q.d[0]; e.H = q.d[1]; e.fd = q.d[2]; e.ph = q; }
     else { var d = (p.dims && p.dims[e.n]) || [p.fw, p.fd]; e.fw = d[0]; e.fd = d[1]; e.H = e.n * p.per; }
   }
@@ -4736,13 +4738,18 @@ html.night .ix-v-side{background:#2C323B}
       if(!n){ x = /(\d+(?:[.,]\d+)?)\s*m\b/i.exec(it.label || (rows[0] && rows[0].tf) || ""); n = x ? parseFloat(x[1].replace(",", ".")) : 0; } /* aluminio: el metraje va en el tipo («8 m») */
       var cols = PP_PROD[k].noCol ? [] : valsOf(rows, "c").filter(Boolean), def = PP_PROD[k].def;
       cols.sort(function(a, b){ return (b === def) - (a === def); });
-      var pcs = PP_PROD[k].noCol ? valsOf(it.rows, "c").filter(Boolean) : [];
-      if(pcs.length > 1){ /* aluminio de 8 m (Ian, 17 dic 2026): el mismo metraje en repuesto y en caja → dos presentaciones en la repisa */
-        pcs.sort(function(a, b){ return (b === "Repuesto") - (a === "Repuesto"); });
-        pcs.forEach(function(pc){ var e2 = {it: it, n: n, cols: [""], pc: pc, pk: pc, dup: true, out: !it.rows.some(function(r){ return !r.out && (r.c || "") === pc; })}; ppGeo(k, e2); (L[k] = L[k] || []).push(e2); });
+      /* aluminio (Ian, 17 dic 2026): el mismo metraje en repuesto y en caja (8 m), o de dos marcas (300 m) → una presentación por cada una en la repisa */
+      var vs = [];
+      if(PP_PROD[k].noCol) it.rows.forEach(function(r){ var v = (r.c || "") + "|" + (r.mf || ""); if(vs.indexOf(v) < 0) vs.push(v); });
+      if(vs.length > 1){
+        var difC = valsOf(it.rows, "c").length > 1;
+        vs.sort(function(a, b){ return (b.split("|")[0] === "Repuesto") - (a.split("|")[0] === "Repuesto"); });
+        vs.forEach(function(v){ var pc = v.split("|")[0], pm = v.split("|")[1];
+          var e2 = {it: it, n: n, cols: [""], pc: pc, pm: pm, mf: pm, pk: pc, dup: true, sub: difC ? pc.toLowerCase() : pm, out: !it.rows.some(function(r){ return !r.out && (r.c || "") === pc && (r.mf || "") === pm; })};
+          ppGeo(k, e2); (L[k] = L[k] || []).push(e2); });
         return;
       }
-      var e = {it: it, n: n, cols: cols.length ? cols : [""], out: !ok.length, pk: PP_PROD[k].noCol ? valsOf(rows, "c").filter(Boolean)[0] || "" : ""};
+      var e = {it: it, n: n, cols: cols.length ? cols : [""], out: !ok.length, mf: (rows[0] && rows[0].mf) || "", pk: PP_PROD[k].noCol ? valsOf(rows, "c").filter(Boolean)[0] || "" : ""};
       ppGeo(k, e); (L[k] = L[k] || []).push(e);
     });
     return PP_ORD.filter(function(k){ return L[k]; }).map(function(k){ L[k].sort(function(a, b){ return a.n - b.n || (b.pk === "Repuesto") - (a.pk === "Repuesto"); }); return {k: k, p: PP_PROD[k], items: L[k]}; });
@@ -4755,10 +4762,10 @@ html.night .ix-v-side{background:#2C323B}
     if(byC[e.n]) return byC[e.n];
     var best = "", bd = 1e9; Object.keys(byC).forEach(function(n){ var d = Math.abs(+n - e.n); if(d < bd){ bd = d; best = byC[n]; } }); return best;
   }
-  function ppLab(P, e){ return P.p.kind === "roll" ? dec(e.n) + " m" + (e.dup ? " " + e.pc.toLowerCase() : "") : "x" + e.n; }
+  function ppLab(P, e){ return P.p.kind === "roll" ? dec(e.n) + " m" + (e.dup ? " " + e.sub : "") : "x" + e.n; }
   /* se queda quieto de frente (como las servilletas): paquetes, la caja de aluminio y el repuesto de 8 m */
   function ppFront(){ var P = ppCurP(), e = ppCurE(); return !!P && (P.p.kind === "pack" || !!(e && (e.ph || (P.p.metal && e.pk === "Repuesto" && PP_ALU_PK[e.n])))); }
-  function ppRow(e, c){ c = e.pc || c; return e.it.rows.filter(function(r){ return !r.out && (!c || (r.c || "") === c); })[0] || null; }
+  function ppRow(e, c){ c = e.pc || c; return e.it.rows.filter(function(r){ return !r.out && (!c || (r.c || "") === c) && (!e.pm || (r.mf || "") === e.pm); })[0] || null; }
   function ppPrice(e, c){ var r = ppRow(e, c), i = r && e.it.p.info[r.v]; return i && typeof i.p === "number" ? i.p : null; }
   function ppDefIdx(P){ var j = -1; P.items.forEach(function(e, i){ if(j < 0 && e.n === P.p.defN && !e.out) j = i; }); if(j < 0) P.items.forEach(function(e, i){ if(j < 0 && !e.out) j = i; }); return Math.max(0, j); }
   function ppOk(g){ return ppBuild(g).length > 0; }
@@ -5006,7 +5013,7 @@ html.night .ix-v-side{background:#2C323B}
     if(P.p.kind === "roll"){
       var mx = Math.max.apply(null, P.items.map(function(e){ return e.D; })), s = 66 / mx;
       html = P.items.map(function(e, i){ var d = Math.round(e.D * s), f = ppFace(P, e, ppColor(e));
-        return '<button type="button" data-pi="'+i+'" aria-pressed="'+(i === ppm.i)+'" aria-label="'+esc(P.p.name+" "+ppLab(P, e))+'"'+(e.out ? ' disabled' : '')+'><img src="'+ppFaceSrc(P, e, ppColor(e))+'" width="'+d+'" height="'+d+'" alt="" decoding="async"><span>'+(e.dup ? dec(e.n) + ' m<br><small style="font-size:.86em;opacity:.8">' + esc(e.pc.toLowerCase()) + '</small>' : esc(ppLab(P, e)))+'</span></button>'; }).join("");
+        return '<button type="button" data-pi="'+i+'" aria-pressed="'+(i === ppm.i)+'" aria-label="'+esc(P.p.name+" "+ppLab(P, e))+'"'+(e.out ? ' disabled' : '')+'><img src="'+ppFaceSrc(P, e, ppColor(e))+'" width="'+d+'" height="'+d+'" alt="" decoding="async"><span>'+(e.dup ? dec(e.n) + ' m<br><small style="font-size:.86em;opacity:.8">' + esc(e.sub) + '</small>' : esc(ppLab(P, e)))+'</span></button>'; }).join("");
     } else {
       var mh = Math.max.apply(null, P.items.map(function(e){ return e.H; })), mw = Math.max.apply(null, P.items.map(function(e){ return e.fw; })), k = Math.min(56 / mh, (P.items.some(function(e){ return e.ph; }) ? 92 : 40) / mw);
       html = P.items.map(function(e, i){ var w = Math.round(e.fw * k), h = Math.max(2, Math.round(e.H * k));
@@ -5049,9 +5056,9 @@ html.night .ix-v-side{background:#2C323B}
   function ppAdd(btn){
     var P = ppCurP(), e = ppCurE(), it = e.it, c = e.pc || ppColor(e), q = ppm.q;
     var multi = valsOf(it.rows, "c").filter(Boolean).length > 1, g = findGroup(it.key);
-    var ln = g && g.lines.filter(function(l){ return !l.qtys && !l.bk && l.unit === it.units[0] && (!multi || (l.sel && l.sel.c) === c); })[0];
+    var ln = g && g.lines.filter(function(l){ return !l.qtys && !l.bk && l.unit === it.units[0] && (!multi || (l.sel && l.sel.c) === c) && (!e.pm || (l.sel && l.sel.mf) === e.pm); })[0];
     if(ln) ln.qty = Math.min(9999, (ln.qty || 0) + q);
-    else { var nl = newLine0(it); nl.qty = q; if(multi && c) nl.sel.c = c; if(g) g.lines.push(nl); else cart.push({key: it.key, lines: [nl]}); }
+    else { var nl = newLine0(it); nl.qty = q; if(multi && c) nl.sel.c = c; if(e.pm) nl.sel.mf = e.pm; if(g) g.lines.push(nl); else cart.push({key: it.key, lines: [nl]}); }
     save(); renderCart(); flyToCart(btn);
     toast("Agregado: " + q + " " + unitWord(it.units[0], q) + " · " + P.p.name.toLowerCase() + " " + ppLab(P, e) + (multi && c ? " " + c.toLowerCase() : "") + ".");
   }
@@ -5293,7 +5300,7 @@ html.night .ix-v-side{background:#2C323B}
        arriba va la misma cara del frente, abajo la de atrás y las dos puntas son iguales */
     100: {d: [32.5, 6, 6], f: {fr: "alc100-fr", bk: "alc100-bk", lp: "alc100-lp", ln: "alc100-lp", ar: "alc100-fr", ab: "alc100-bk"}},
     /* caja de 300 m Clapfoil (Dalmau), Ian 17 dic 2026: foto del frente y de una punta; las demás caras se repiten */
-    300: {d: [33, 9.2, 9.2], f: {fr: "alc300-fr", bk: "alc300-fr", lp: "alc300-lp", ln: "alc300-lp", ar: "alc300-fr", ab: "alc300-fr"}},
+    300: {mf: /dalmau|clapfoil/i, d: [33, 9.2, 9.2], f: {fr: "alc300-fr", bk: "alc300-fr", lp: "alc300-lp", ln: "alc300-lp", ar: "alc300-fr", ab: "alc300-fr"}},
     /* caja de 150 m Goldery (Ian, 17 dic 2026): frente, atrás y las dos puntas (roja a la izquierda, naranja a la derecha); arriba repite el frente */
     150: {d: [33, 9.5, 9.5], f: {fr: "alc150-fr", bk: "alc150-bk", lp: "alc150-lp", ln: "alc150-ln", ar: "alc150-fr", ab: "alc150-bk"}, sh: "alc150-ex"}};
   var PP_ALU_PK = {8: {lado: "alu8-lado", faja: "alu8-faja", punta: "alu8-punta", L: 31, fl: 2.4, fs: 1.3}};
