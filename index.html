@@ -4717,7 +4717,7 @@ html.night .ix-v-side{background:#2C323B}
     x.globalCompositeOperation = "destination-out"; x.beginPath(); x.arc(m, m, (rc - .1) * s, 0, 2 * Math.PI); x.fill();   /* hueco del canuto */
     return (PP_ALF[k] = c.toDataURL("image/png"));
   }
-  function ppFaceSrc(P, e, c){ if(P.p.metal && e.ph) return "img/papel/" + e.ph.f.lp + ".webp"; if(P.p.metal && e.pk === "Repuesto" && PP_ALU_PK[e.n]) return "img/papel/" + PP_ALU_PK[e.n].punta + ".webp"; return P.p.metal ? ppAluFace(e.D / 2, P.p.core) : "img/papel/" + ppFace(P, e, c) + ".webp"; }
+  function ppFaceSrc(P, e, c){ if(P.p.metal && e.ph) return "img/papel/" + (e.ph.sh || e.ph.f.lp) + ".webp"; /* sh: la punta derecha para la repisa */ if(P.p.metal && e.pk === "Repuesto" && PP_ALU_PK[e.n]) return "img/papel/" + PP_ALU_PK[e.n].punta + ".webp"; return P.p.metal ? ppAluFace(e.D / 2, P.p.core) : "img/papel/" + ppFace(P, e, c) + ".webp"; }
   var ppm = {k: "", i: -1, c: "", q: 1, list: null};
   function ppGeo(k, e){
     var p = PP_PROD[k];
@@ -5293,7 +5293,9 @@ html.night .ix-v-side{background:#2C323B}
        arriba va la misma cara del frente, abajo la de atrás y las dos puntas son iguales */
     100: {d: [32.5, 6, 6], f: {fr: "alc100-fr", bk: "alc100-bk", lp: "alc100-lp", ln: "alc100-lp", ar: "alc100-fr", ab: "alc100-bk"}},
     /* caja de 300 m Clapfoil (Dalmau), Ian 17 dic 2026: foto del frente y de una punta; las demás caras se repiten */
-    300: {d: [33, 9.2, 9.2], f: {fr: "alc300-fr", bk: "alc300-fr", lp: "alc300-lp", ln: "alc300-lp", ar: "alc300-fr", ab: "alc300-fr"}}};
+    300: {d: [33, 9.2, 9.2], f: {fr: "alc300-fr", bk: "alc300-fr", lp: "alc300-lp", ln: "alc300-lp", ar: "alc300-fr", ab: "alc300-fr"}},
+    /* caja de 150 m Goldery (Ian, 17 dic 2026): frente, atrás y las dos puntas (roja a la izquierda, naranja a la derecha); arriba repite el frente */
+    150: {d: [33, 9.5, 9.5], f: {fr: "alc150-fr", bk: "alc150-bk", lp: "alc150-lp", ln: "alc150-ln", ar: "alc150-fr", ab: "alc150-bk"}, sh: "alc150-ex"}};
   var PP_ALU_PK = {8: {lado: "alu8-lado", faja: "alu8-faja", punta: "alu8-punta", L: 31, fl: 2.4, fs: 1.3}};
   function pp3AluPkInit(){
     var G = new THREE.Group(); G3.pivot.add(G); G3.aluG = G;
