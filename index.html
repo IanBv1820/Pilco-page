@@ -4717,7 +4717,7 @@ html.night .ix-v-side{background:#2C323B}
     x.globalCompositeOperation = "destination-out"; x.beginPath(); x.arc(m, m, (rc - .1) * s, 0, 2 * Math.PI); x.fill();   /* hueco del canuto */
     return (PP_ALF[k] = c.toDataURL("image/png"));
   }
-  function ppFaceSrc(P, e, c){ return P.p.metal ? ppAluFace(e.D / 2, P.p.core) : "img/papel/" + ppFace(P, e, c) + ".webp"; }
+  function ppFaceSrc(P, e, c){ if(P.p.metal && e.pk === "Repuesto" && PP_ALU_PK[e.n]) return "img/papel/" + PP_ALU_PK[e.n].punta + ".webp"; return P.p.metal ? ppAluFace(e.D / 2, P.p.core) : "img/papel/" + ppFace(P, e, c) + ".webp"; }
   var ppm = {k: "", i: -1, c: "", q: 1, list: null};
   function ppGeo(k, e){
     var p = PP_PROD[k];
@@ -5081,7 +5081,8 @@ html.night .ix-v-side{background:#2C323B}
       if(!G3.r) pp3Init();
       if(G3.cv.parentNode !== st) st.insertBefore(G3.cv, $("pp-spin"));
       G3.cv.hidden = false;
-      if(roll) pp3Build(ppA.v, P, c, P.p.metal ? "alu-" + e.n : ppFace(P, e, c)); else pp3Pack(ppA.v, P, e);
+      if(roll && P.p.metal && PP_ALU_PK[e.n] && e.pk === "Repuesto") pp3AluPk(ppA.v, P, e);
+      else if(roll) pp3Build(ppA.v, P, c, P.p.metal ? "alu-" + e.n : ppFace(P, e, c)); else pp3Pack(ppA.v, P, e);
       if(!G3.on){ G3.on = true; pp3Loop(); }
       if(G3.dirty) pp3Render();
       return;
@@ -5189,7 +5190,7 @@ html.night .ix-v-side{background:#2C323B}
     var e = ppCurE(), W = e.W || P.p.W, rIn = (P.p.rin && P.p.rin[col]) || 3.9, m = G3.meshes, mats = G3.mats, seg = 128;
     var tx = (P.p.tex && (P.p.tex[col] || P.p.tex[P.p.def])) || ["tex-blanco", 24];
     var key = P.k + "|" + col + "|" + face + "|" + W;
-    G3.roll.visible = true; if(G3.packG) G3.packG.visible = false;
+    G3.roll.visible = true; if(G3.packG) G3.packG.visible = false; if(G3.aluG) G3.aluG.visible = false;
     if(Math.abs(R - G3.R) < .005 && key === G3.key){ pp3RollCotas(R, W, e.D); return; }
     var g = new THREE.CylinderGeometry(R, R, W, seg, 1, true); g.rotateZ(Math.PI / 2); m.side.geometry.dispose(); m.side.geometry = g;
     g = new THREE.RingGeometry(rIn, R, seg, 1); g.rotateY(Math.PI / 2); g.translate(W / 2, 0, 0); m.face.geometry.dispose(); m.face.geometry = g;
@@ -5272,6 +5273,75 @@ html.night .ix-v-side{background:#2C323B}
     if(img.complete) ft.needsUpdate = true;
     ["face", "back"].forEach(function(k){ var m = mats[k]; Object.assign(m, {map: ft, metalness: .55, roughness: .42, roughnessMap: null, envMap: env, envMapIntensity: .9}); m.color.setHex(0xffffff); m.needsUpdate = true; });
   }
+  /* --- papel aluminio de repuesto (Ian, 17 dic 2026): «hazlo así en 3D, como las servilletas». El rollo de 8 m Goldery tal como se vende:
+     rollo con las fotos de Ian (frente con la etiqueta «Papel aluminio», atrás la etiqueta naranja), la faja roja Goldery que lo envuelve
+     por delante y abajo, la punta del canuto con el plástico y la funda transparente que sobra en las puntas. Fotos en img/papel/alu8-*.
+     Largo del rollo 31 cm (30 de hoja + canuto); la faja es un poco más ancha que el rollo --- */
+  var PP_ALU_PK = {8: {lado: "alu8-lado", faja: "alu8-faja", punta: "alu8-punta", L: 31, fl: 2.4, fs: 1.3}};
+  function pp3AluPkInit(){
+    var G = new THREE.Group(); G3.pivot.add(G); G3.aluG = G;
+    var M = function(o){ return new THREE.MeshStandardMaterial(Object.assign({roughness: .82, metalness: 0, color: 0xffffff, emissive: 0x2a2a2a}, o)); };
+    var am = G3.am = {lado: M({roughness: .5}), faja: M({alphaTest: .5, roughness: .6}), fajaIn: M({color: 0xefe6df, side: THREE.BackSide, alphaTest: .5}), fajaBk: M({color: 0xd2232c, emissive: 0x3a0a0c, side: THREE.DoubleSide, roughness: .6}), punta: M({}), punta2: M({})};
+    am.wrap = new THREE.MeshPhysicalMaterial({color: 0xffffff, roughness: .1, metalness: 0, clearcoat: 1, clearcoatRoughness: .08, transparent: true, opacity: .1, depthWrite: false, side: THREE.DoubleSide});
+    if(G3.pm && G3.pm.wrap && G3.pm.wrap.envMap){ am.wrap.envMap = G3.pm.wrap.envMap; am.wrap.envMapIntensity = 1.3; }
+    else { am.wrap.envMap = pp3Env(); am.wrap.envMapIntensity = 1.3; }
+    G3.ak = {};
+    ["lado", "faja", "fajaIn", "fajaBk", "punta", "punta2", "wrap"].forEach(function(k){ var m = new THREE.Mesh(new THREE.BufferGeometry(), am[k]); G3.ak[k] = m; G.add(m); });
+    G3.ak.wrap.renderOrder = 5; G3.apkey = "";
+  }
+  function pp3AluPkGeo(R, Q){
+    var ak = G3.ak, L = Q.L, Rs = R * Q.fs, seg = 96, g, gi;
+    /* rollo: eje a lo largo de x; θ = 0 al frente, 90° arriba (la textura va de arriba → frente → abajo → atrás) */
+    g = new THREE.CylinderGeometry(R, R, L, seg, 1, true); g.rotateZ(Math.PI / 2); g.translate(0, R, 0); ak.lado.geometry.dispose(); ak.lado.geometry = g;
+    g = new THREE.CircleGeometry(R, 48); g.rotateY(Math.PI / 2); g.translate(L / 2, R, 0); ak.punta.geometry.dispose(); ak.punta.geometry = g;
+    g = new THREE.CircleGeometry(R, 48); g.rotateY(-Math.PI / 2); g.translate(-L / 2, R, 0); ak.punta2.geometry.dispose(); ak.punta2.geometry = g;
+    /* faja: medio cilindro de frente (foto) y un pedazo rojo liso que da la vuelta por abajo y atrás; apoyada en el mostrador */
+    g = new THREE.CylinderGeometry(Rs, Rs, L, seg, 1, true, -Math.PI / 2, Math.PI); g.rotateZ(Math.PI / 2); g.translate(0, Rs, 0);
+    ak.faja.geometry.dispose(); ak.faja.geometry = g; ak.fajaIn.geometry.dispose(); ak.fajaIn.geometry = g.clone();
+    var t0 = .03, t1 = .56; /* la faja ocupa esta parte del largo (de izquierda a derecha, vista de frente) */
+    g = new THREE.CylinderGeometry(Rs, Rs, L * (t1 - t0), 48, 1, true, -Math.PI * .92, Math.PI * .45); g.rotateZ(Math.PI / 2); g.translate(-L / 2 + L * (t0 + t1) / 2, Rs, 0);
+    ak.fajaBk.geometry.dispose(); ak.fajaBk.geometry = g;
+    /* funda: un poco más grande que la faja, y en las puntas se aplasta en una pestaña (sellado) */
+    var Rw = Rs + .18, Lw = L + 2 * Q.fl;
+    g = new THREE.CylinderGeometry(Rw, Rw, Lw, 64, 40, true); g.rotateZ(Math.PI / 2);
+    var pos = g.attributes.position;
+    for(var i = 0; i < pos.count; i++){
+      var x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), t = Math.max(0, (Math.abs(x) - L / 2 + .3) / (Q.fl + .3)), k = t * t * (3 - 2 * t);
+      pos.setY(i, y * (1 - .9 * k) + Rs - (Rs - R) * k * .6); pos.setZ(i, z * (1 + .45 * k));
+    }
+    g.computeVertexNormals(); ak.wrap.geometry.dispose(); ak.wrap.geometry = g;
+  }
+  function pp3AluPk(v, P, e){
+    if(!G3.aluG) pp3AluPkInit();
+    G3.roll.visible = false; if(G3.packG) G3.packG.visible = false;
+    var Q = PP_ALU_PK[e.n], R = e.D / 2, am = G3.am, key = "alu" + e.n + "|" + R.toFixed(3);
+    if(key !== G3.apkey){
+      var tl = pp3Tex(Q.lado), tf = pp3Tex(Q.faja), tp = pp3Tex(Q.punta);
+      if(tl.image && tf.image && tp.image){
+        if(!G3.alt){ /* clones con su propio acomodo (la foto da la vuelta al revés de como la reparte el cilindro) */
+          var c1 = tl.clone(); c1.needsUpdate = true; c1.wrapS = THREE.RepeatWrapping; c1.repeat.x = -1; c1.offset.x = .25;
+          var c2 = tf.clone(); c2.needsUpdate = true; c2.wrapS = THREE.RepeatWrapping; c2.repeat.x = -1; c2.offset.x = 1;
+          /* por dentro la faja es roja lisa: la misma silueta sin el dibujo (si no, desde atrás se ve «Goldery» al revés) */
+          var cc = document.createElement("canvas"); cc.width = tf.image.width; cc.height = tf.image.height;
+          var cx = cc.getContext("2d"); cx.drawImage(tf.image, 0, 0); cx.globalCompositeOperation = "source-in"; cx.fillStyle = "#B51E27"; cx.fillRect(0, 0, cc.width, cc.height);
+          var c3 = new THREE.CanvasTexture(cc); c3.wrapS = THREE.RepeatWrapping; c3.repeat.x = -1; c3.offset.x = 1;
+          G3.alt = {l: c1, f: c2, fi: c3};
+        }
+        am.lado.map = am.lado.emissiveMap = G3.alt.l; am.faja.map = am.faja.emissiveMap = G3.alt.f; am.fajaIn.map = G3.alt.fi;
+        am.punta.map = am.punta.emissiveMap = tp; am.punta2.map = am.punta2.emissiveMap = tp;
+        ["lado", "faja", "fajaIn", "punta", "punta2"].forEach(function(k){ am[k].needsUpdate = true; });
+        pp3AluPkGeo(R, Q); G3.apkey = key;
+      }
+    }
+    G3.aluG.visible = G3.apkey === key;
+    var k = Math.max(.2, v / R); G3.aluG.scale.set(1, k, k); /* entra creciendo, como los rollos */
+    var Rs = R * Q.fs;
+    G3.shadow.scale.set(Q.L * 1.25, Rs * 3.2, 1); G3.shadow.position.set(0, .02, 0);
+    if(G3.contact){ G3.contact.visible = G3.aluG.visible; G3.contact.scale.set(Q.L * 1.05, Rs * .8, 1); }
+    G3.R = R; G3.key = ""; G3.dirty = true;
+    pp3RollCotas(v, P.p.W, e.D, {top: 2 * Rs + .2, half: Q.L / 2 + Q.fl});
+    if(G3.rc) G3.rc.dia.visible = false; /* el Ø ya va en la etiqueta de arriba; a la izquierda se saldría del cuadro */
+  }
   /* --- v142: paquetes de servilletas y toallas en 3D: una caja con la foto de cada cara y una funda que brilla al girar --- */
   function pp3PackInit(){
     var G = new THREE.Group(); G3.pivot.add(G); G3.packG = G;
@@ -5293,7 +5363,7 @@ html.night .ix-v-side{background:#2C323B}
   }
   function pp3Pack(H, P, e){
     if(!G3.packG) pp3PackInit();
-    G3.roll.visible = false; if(G3.contact) G3.contact.visible = false; if(G3.rc) G3.rc.dia.visible = G3.rc.wid.visible = false;
+    G3.roll.visible = false; if(G3.aluG) G3.aluG.visible = false; if(G3.contact) G3.contact.visible = false; if(G3.rc) G3.rc.dia.visible = G3.rc.wid.visible = false;
     var pm = G3.pm, L = e.fw, D = e.fd, h = Math.max(H, .05), F = e.ph.f, key = P.k + e.n;
     if(key !== G3.pkey){
       var all = true;
@@ -5346,14 +5416,14 @@ html.night .ix-v-side{background:#2C323B}
     g.userData.key = key; G3.cot = g; G3.packG.add(g);
   }
   /* rollo: Ø en vertical a la izquierda (no gira) y el ancho de la hoja encima (gira con el rollo y se desvanece cuando queda de punta) */
-  function pp3RollCotas(R, W, D){
-    var fin = Math.abs(R - D / 2) < .05;
+  function pp3RollCotas(R, W, D, X){
+    var fin = Math.abs(R - D / 2) < .05; X = X || {};
     if(G3.rc) G3.rc.dia.visible = G3.rc.wid.visible = fin;
     if(!fin) return;
-    var key = [D, W].join("|");
+    var key = [D, W, X.top || 0, X.half || 0].join("|");
     if(G3.rc && G3.rc.key === key) return;
     if(G3.rc){ pp3Drop(G3.rc.dia); pp3Drop(G3.rc.wid); }
-    var o = Math.max(1.4, D * .1), tk = o * .32, a = tk * .9, w = tk * .45, H = 2 * R, x0 = -(Math.sqrt(W * W / 4 + R * R) + o), yl = H + o;
+    var o = Math.max(1.4, D * .1), tk = o * .32, a = tk * .9, w = tk * .45, H = 2 * R, Ht = X.top || H, x0 = -(Math.sqrt(Math.pow(X.half || W / 2, 2) + R * R) + o), yl = Ht + o;
     var dia = new THREE.Group(), p = [];
     p.push(x0, 0, 0, x0, H, 0, x0 - tk, 0, 0, x0 + tk, 0, 0, x0 - tk, H, 0, x0 + tk, H, 0);
     p.push(x0, 0, 0, x0 - w, a, 0, x0, 0, 0, x0 + w, a, 0, x0, H, 0, x0 - w, H - a, 0, x0, H, 0, x0 + w, H - a, 0);
@@ -5361,7 +5431,7 @@ html.night .ix-v-side{background:#2C323B}
     var s = pp3Label("Ø " + dec(Math.round(D * 2) / 2) + " cm"); s.position.set(x0 - tk * .8, R, 0); s.userData.c = [1.08, .5]; dia.add(s);
     G3.sc.add(dia);
     var wid = new THREE.Group(); p = [];
-    p.push(-W / 2, yl, 0, W / 2, yl, 0, -W / 2, H + .3, 0, -W / 2, yl + tk, 0, W / 2, H + .3, 0, W / 2, yl + tk, 0);
+    p.push(-W / 2, yl, 0, W / 2, yl, 0, -W / 2, Ht + .3, 0, -W / 2, yl + tk, 0, W / 2, Ht + .3, 0, W / 2, yl + tk, 0);
     p.push(-W / 2, yl, 0, -W / 2 + a, yl + w, 0, -W / 2, yl, 0, -W / 2 + a, yl - w, 0, W / 2, yl, 0, W / 2 - a, yl + w, 0, W / 2, yl, 0, W / 2 - a, yl - w, 0);
     wid.add(pp3Lines(p));
     s = pp3Label(pp3Cm(W)); s.position.set(0, yl + tk * .7, 0); s.userData.c = [.5, -.12]; wid.add(s);
@@ -5390,6 +5460,8 @@ html.night .ix-v-side{background:#2C323B}
     } else { /* encuadre fijo para el rollo más grande del producto: así se nota la diferencia de tamaño (con aire arriba para la cota del ancho) */
       Rmax = Math.max.apply(null, P.items.map(function(e){ return e.D / 2; })); need = Math.max(Rmax * 4.1, (ppCurE().W || P.p.W) * 1.3); ty = Rmax * 1.3; /* aluminio: 30 cm de ancho y Ø chico, manda el ancho */
     }
+    var E0 = ppCurE(), Q0 = P.p.metal && E0 && E0.pk === "Repuesto" && PP_ALU_PK[E0.n];
+    if(Q0){ Rmax = E0.D / 2 * Q0.fs; need = (Q0.L + 2 * Q0.fl) * .84; ty = Rmax * 1.5; } /* el repuesto se encuadra a su tamaño, como los paquetes */
     var d = Math.max(need / (2 * Math.tan(fov / 2)), need * 1.5 / (2 * Math.tan(fov / 2) * G3.cam.aspect));
     G3.cam.position.set(0, ty + d * Math.sin(G3.pitch), d * Math.cos(G3.pitch));
     G3.cam.lookAt(0, ty * .78, 0);
