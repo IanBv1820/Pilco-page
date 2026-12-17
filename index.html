@@ -3224,10 +3224,11 @@ html.night .ix-v-side{background:#2C323B}
     servilletas: ["servillet"], papel: ["papel"], higienico: ["higienic"], confort: ["higienic"], scott: ["higienic"],
     cubierto: ["cuchar", "tenedor", "cuchillo"], cubiertos: ["cuchar", "tenedor", "cuchillo"],
     tapita: ["tapa"], recipiente: ["tarrin", "contenedor", "envase"], taper: ["tarrin", "contenedor"], tupper: ["tarrin", "contenedor"],
-    aluminio: ["alumini"], foil: ["alumini"], plato: ["plato", "fuente"], charol: ["fuente", "bandeja"], bandeja: ["bandeja", "fuente"]
+    aluminio: ["alumini"], foil: ["alumini"], platina: ["alumini"], plateado: ["alumini"], estano: ["alumini"], aluminium: ["alumini"], plato: ["plato", "fuente"], charol: ["fuente", "bandeja"], bandeja: ["bandeja", "fuente"]
   };
   /* frases que se cambian antes de separar palabras */
-  var SQ_PHRASE = [[/medio\s+litro/g, "1/2 litro"], [/cuarto\s+de\s+litro/g, "1/4 litro"], [/tres\s+cuartos(\s+de)?(\s+litro)?/g, "3/4 litro"], [/un\s+litro/g, "1 litro"],
+  var SQ_PHRASE = [[/\b(rollos?|repuestos?|cajas?)\s+(de\s+)?(papel\s+)?(de\s+)?(aluminio|aluminium|platina|plateado|estano|foil)\b/g, "papel aluminio"], /* Ian, 17 dic 2026: «rollo aluminio» */
+    [/\b(aluminio|platina|foil)\s+(en|de)\s+(rollo|caja)\b/g, "papel aluminio"], [/\bpapel\s+(de\s+)?(platina|plateado|estano|metalico|foil)\b/g, "papel aluminio"],[/medio\s+litro/g, "1/2 litro"], [/cuarto\s+de\s+litro/g, "1/4 litro"], [/tres\s+cuartos(\s+de)?(\s+litro)?/g, "3/4 litro"], [/un\s+litro/g, "1 litro"],
     [/quinto\s+de\s+litro/g, "1/5 litro"], [/de\s+basura/g, "basura"], [/de\s+papel/g, "papel"], [/(\d)\s*[x×*]\s*(\d)/g, "$1x$2"],
     [/(\d)\s*(onzas?|oz)\b/g, "$1 oz"], [/(\d)\s*(litros?|lts?|l)\b/g, "$1 litro"], [/(\d)\s*(mililitros?|ml|cc)\b/g, "$1 ml"], [/(\d)\s*(libras?|lbs?)\b/g, "$1 lb"],
     [/(\d)\s*(metros?|mts?)\b/g, "$1 m"], [/\bonzas?\b/g, "oz"], [/\blitros?\b/g, "litro"], [/\bpulgadas?\b/g, "pulg"]];
@@ -5861,11 +5862,7 @@ html.night .ix-v-side{background:#2C323B}
     var q = norm(query.trim()), groups = [], cur = null, n = 0;
     /* v110 (Ian): el catálogo ya no tiene su propia pantalla de «Líneas de productos» (era igual a la del Inicio): se va a las líneas del Inicio */
     if(!catFilter && !q){
-      if(document.activeElement === $("cat-search")){ /* borró la búsqueda mientras escribe: no lo saques de golpe */
-        $("cat-count").textContent = ""; $("cat-empty").hidden = true;
-        $("cat-grid").innerHTML = '<p class="hint-l">Escribe lo que buscas (por ejemplo «funda 8×12» o «tarrina 1 litro») o <a href="#inicio" data-lines="1">mira las líneas de productos</a>.</p>';
-        return;
-      }
+      /* Ian (17 dic 2026): al borrar la búsqueda se ve el catálogo completo (antes salía solo un aviso) */
       renderIndice(); return; /* v210: antes iba a las líneas del Inicio (goLineas) */
     }
     if(false){
@@ -6049,6 +6046,18 @@ html.night .ix-v-side{background:#2C323B}
       + '</svg>';
   }
   var searchTimer;
+  /* Ian (17 dic 2026): una X para borrar todo lo escrito, en el buscador de arriba y en el del catálogo */
+  ["hs-i", "cat-search"].forEach(function(id){
+    var i = $(id); if(!i) return;
+    var x = document.createElement("button"); x.type = "button"; x.className = "sx"; x.hidden = !i.value; x.setAttribute("aria-label", "Borrar la búsqueda");
+    x.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+    i.insertAdjacentElement("afterend", x);
+    var sync = function(){ x.hidden = !i.value; };
+    i.addEventListener("input", sync); i.addEventListener("change", sync);
+    x.addEventListener("mousedown", function(e){ e.preventDefault(); }); /* que el buscador no pierda el foco */
+    x.addEventListener("click", function(){ i.value = ""; i.dispatchEvent(new Event("input", {bubbles: true})); sync(); i.focus(); });
+    setInterval(sync, 700); /* por si el valor cambia desde el código (p. ej. al buscar desde arriba) */
+  });
   $("cat-search").addEventListener("input", function(){ query = this.value; if(query.trim()){ catFilter = ""; subSel = ""; sgrp = ""; ssup = ""; renderChips(); } clearTimeout(searchTimer); searchTimer = setTimeout(renderCatalog, 200); });
   $("cat-grid").addEventListener("change", function(e){
     if(e.target.name === "fmode"){ fmode = e.target.value; renderCatalog(); var r = document.querySelector('input[name="fmode"]:checked'); if(r) r.focus(); }
@@ -7311,6 +7320,16 @@ html.night .top,html.night body.on-inicio .top{background:rgba(17,23,34,.9)}
   .nav .pill b,body.on-inicio .nav .pill b,html.night body.on-inicio .nav .pill b{background:#fff;color:var(--pp-orange-h)}
 }
 .hs input[type=search],#cat-search,.search input{border-radius:999px}
+/* botón para borrar la búsqueda (Ian, 17 dic 2026) */
+.search{position:relative}
+.hs input[type=search],#cat-search{padding-right:42px}
+.hs input[type=search]::-webkit-search-cancel-button,#cat-search::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+.sx{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;padding:0;border:0;border-radius:50%;background:var(--line);color:var(--ink);display:grid;place-items:center;cursor:pointer;z-index:2}
+.sx[hidden]{display:none}
+.sx:hover{background:var(--sky-soft);color:var(--sky)}
+.sx svg{width:14px;height:14px}
+.hs .sx{right:6px}
+@media (max-width:760px){.hs .sx{right:24px}}
 
 /* Títulos y etiquetas como en el Inicio */
 .eyebrow,.step-tag,.line-n{font-family:var(--body);font-weight:700;letter-spacing:.14em;color:var(--muted)}
