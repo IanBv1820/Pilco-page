@@ -5029,8 +5029,8 @@ html.night .ix-v-side{background:#2C323B}
     $("pp-nm").textContent = P.p.name;
     $("pp-ml").textContent = P.p.metal ? (e.pk ? e.pk + " · " : "") + dec(e.n) + " m" : roll ? "Rollo x" + dec(e.n) + " m" : "Paquete x" + e.n;
     $("pp-uso").innerHTML = 'Viene bien para: <b>' + esc(P.p.uso) + '</b>';
-    $("pp-srv").innerHTML = P.p.metal && e.ph ? "<b>" + dec(e.n) + " m × " + dec(e.W) + " cm</b> · caja de " + dec(e.fw) + " × " + dec(e.H) + " × " + dec(e.fd) + " cm" : P.p.metal ? "<b>" + dec(e.n) + " m × " + dec(e.W) + " cm</b> · Ø " + dec(Math.round(e.D * 2) / 2) + " cm" + (e.pk === "Caja" ? " · en caja con sierra para cortar" : e.pk === "Repuesto" ? " · repuesto, sin caja" : "") : roll ? "<b>" + dec(e.n) + " m</b> de papel · Ø " + dec(Math.round(e.D * 2) / 2) + " cm · canuto " + dec(P.p.core || 8.5) + " cm" : "<b>" + e.n + " " + esc(P.p.what) + "</b> por paquete" + (e.ph ? " · " + dec(e.fw) + " × " + dec(e.H) + " × " + dec(e.fd) + " cm" : "");
-    $("pp-badge").innerHTML = roll && e.ph ? "<b>" + dec(e.n) + " m</b> · en caja" : roll ? "<b>" + dec(e.n) + " m</b> · Ø " + dec(Math.round(e.D * 2) / 2) + " cm" : "<b>x" + e.n + "</b> " + esc(P.p.what);
+    $("pp-srv").innerHTML = P.p.metal && e.ph ? "<b>" + dec(e.n) + " m × " + dec(e.W) + " cm</b> · en caja" : P.p.metal ? "<b>" + dec(e.n) + " m × " + dec(e.W) + " cm</b>" + (e.pk === "Caja" ? " · en caja con sierra para cortar" : e.pk === "Repuesto" ? " · repuesto, sin caja" : "") : roll ? "<b>" + dec(e.n) + " m</b> de papel · Ø " + dec(Math.round(e.D * 2) / 2) + " cm · canuto " + dec(P.p.core || 8.5) + " cm" : "<b>" + e.n + " " + esc(P.p.what) + "</b> por paquete" + (e.ph ? " · " + dec(e.fw) + " × " + dec(e.H) + " × " + dec(e.fd) + " cm" : "");
+    $("pp-badge").innerHTML = roll && e.ph ? "<b>" + dec(e.n) + " m</b> · en caja" : roll && P.p.metal ? "<b>" + dec(e.n) + " m</b> · " + dec(e.W) + " cm de largo" : roll ? "<b>" + dec(e.n) + " m</b> · Ø " + dec(Math.round(e.D * 2) / 2) + " cm" : "<b>x" + e.n + "</b> " + esc(P.p.what);
     var cols = e.cols.filter(Boolean);
     $("pp-colbox").hidden = !cols.length;
     $("pp-cols").innerHTML = cols.map(function(x){ return '<button type="button" data-pc="'+esc(x)+'" aria-pressed="'+(x === c)+'"><span class="vt-sw" data-c="'+esc(norm(x))+'"></span>'+esc(x)+'</button>'; }).join("");
@@ -5208,7 +5208,7 @@ html.night .ix-v-side{background:#2C323B}
     var tx = (P.p.tex && (P.p.tex[col] || P.p.tex[P.p.def])) || ["tex-blanco", 24];
     var key = P.k + "|" + col + "|" + face + "|" + W;
     G3.roll.visible = true; if(G3.packG) G3.packG.visible = false; if(G3.aluG) G3.aluG.visible = false;
-    if(Math.abs(R - G3.R) < .005 && key === G3.key){ pp3RollCotas(R, W, e.D); return; }
+    if(Math.abs(R - G3.R) < .005 && key === G3.key){ pp3RollCotas(R, W, e.D); if(P.p.metal && G3.rc) G3.rc.dia.visible = false; return; }
     var g = new THREE.CylinderGeometry(R, R, W, seg, 1, true); g.rotateZ(Math.PI / 2); m.side.geometry.dispose(); m.side.geometry = g;
     g = new THREE.RingGeometry(rIn, R, seg, 1); g.rotateY(Math.PI / 2); g.translate(W / 2, 0, 0); m.face.geometry.dispose(); m.face.geometry = g;
     g = new THREE.RingGeometry(rIn, R, seg, 1); g.rotateY(-Math.PI / 2); g.translate(-W / 2, 0, 0); m.back.geometry.dispose(); m.back.geometry = g;
@@ -5237,7 +5237,7 @@ html.night .ix-v-side{background:#2C323B}
     G3.shadow.scale.set(W * 2.2 + R * .5, R * 2.3, 1);
     if(G3.contact){ G3.contact.visible = true; G3.contact.scale.set(W * 1.12, R * .55, 1); }
     G3.R = R; G3.key = key; G3.dirty = true;
-    pp3RollCotas(R, W, e.D);
+    pp3RollCotas(R, W, e.D); if(P.p.metal && G3.rc) G3.rc.dia.visible = false; /* aluminio: solo el largo (Ian) */
   }
   /* --- papel aluminio (Ian, 15 nov 2026): acabado metálico. El metal necesita algo que reflejar: un estudio hecho en el navegador
      (techo claro, ventana principal a la izquierda, filo atrás y el mostrador crema abajo), solo en los materiales del aluminio --- */
@@ -5404,7 +5404,7 @@ html.night .ix-v-side{background:#2C323B}
     G3.wrap.scale.set(L + .12, h + .12, D + .12); G3.wrap.position.set(0, h / 2, 0);
     G3.shadow.scale.set(L * 2.1, D * 2.3, 1); G3.shadow.position.set(0, .02, 0);
     var fin = Math.abs(h - e.H) < .05; /* las cotas aparecen cuando el paquete ya terminó de crecer */
-    if(fin) pp3PackCotas(L, e.H, D); if(G3.cot) G3.cot.visible = fin && G3.packG.visible;
+    if(fin) pp3PackCotas(L, e.H, D, P.p.metal ? e.W : 0); if(G3.cot) G3.cot.visible = fin && G3.packG.visible;
     G3.dirty = true;
   }
   /* --- cotas en cm --- */
@@ -5421,8 +5421,9 @@ html.night .ix-v-side{background:#2C323B}
   }
   function pp3Lines(pts){ var g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); return new THREE.LineSegments(g, new THREE.LineBasicMaterial({color: 0x8A7A63, transparent: true, opacity: .75})); }
   function pp3Drop(g){ if(!g) return; if(g.parent) g.parent.remove(g); g.traverse(function(o){ if(o.geometry) o.geometry.dispose(); if(o.material){ if(o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
-  function pp3PackCotas(L, H, D){
-    var key = [L, H, D].join("|");
+  /* solo: papel aluminio (Ian, 17 dic 2026: «solo ponle el largo», el de la hoja, 30 cm): una sola cota, la del largo */
+  function pp3PackCotas(L, H, D, solo){
+    var key = [L, H, D, solo || 0].join("|");
     if(G3.cot && G3.cot.userData.key === key) return;
     pp3Drop(G3.cot);
     var g = new THREE.Group(), o = Math.max(1.4, Math.max(L, H, D) * .09), tk = o * .32, y0 = .06, a = tk * .9, w = tk * .45, p = [];
@@ -5430,15 +5431,21 @@ html.night .ix-v-side{background:#2C323B}
     var zf = D / 2 + o, xl = -L / 2 - o, xr = L / 2 + o;
     /* largo: en el piso, delante del frente; alto: arista izquierda del frente; fondo: en el piso, a la derecha */
     seg([-L / 2, y0, D / 2 + .3], [-L / 2, y0, zf + tk]); seg([L / 2, y0, D / 2 + .3], [L / 2, y0, zf + tk]); seg([-L / 2, y0, zf], [L / 2, y0, zf]);
+    if(!solo){
     seg([-L / 2 - .3, 0, D / 2], [xl - tk, 0, D / 2]); seg([-L / 2 - .3, H, D / 2], [xl - tk, H, D / 2]); seg([xl, 0, D / 2], [xl, H, D / 2]);
     seg([L / 2 + .3, y0, D / 2], [xr + tk, y0, D / 2]); seg([L / 2 + .3, y0, -D / 2], [xr + tk, y0, -D / 2]); seg([xr, y0, -D / 2], [xr, y0, D / 2]);
+    }
     [[-L / 2, 1], [L / 2, -1]].forEach(function(q){ seg([q[0], y0, zf], [q[0] + a * q[1], y0, zf - w]); seg([q[0], y0, zf], [q[0] + a * q[1], y0, zf + w]); });
+    if(!solo){
     [[0, 1], [H, -1]].forEach(function(q){ seg([xl, q[0], D / 2], [xl - w, q[0] + a * q[1], D / 2]); seg([xl, q[0], D / 2], [xl + w, q[0] + a * q[1], D / 2]); });
     [[-D / 2, 1], [D / 2, -1]].forEach(function(q){ seg([xr, y0, q[0]], [xr - w, y0, q[0] + a * q[1]]); seg([xr, y0, q[0]], [xr + w, y0, q[0] + a * q[1]]); });
+    }
     g.add(pp3Lines(p));
-    var s = pp3Label(pp3Cm(L)); s.position.set(0, y0 + .2, zf + tk * .9); s.userData.c = [.5, 1.15]; g.add(s);
+    var s = pp3Label(pp3Cm(solo || L)); s.position.set(0, y0 + .2, zf + tk * .9); s.userData.c = [.5, 1.15]; g.add(s);
+    if(!solo){
     s = pp3Label(pp3Cm(H)); s.position.set(xl - tk * .8, H / 2, D / 2); s.userData.c = [1.08, .5]; g.add(s);
     s = pp3Label(pp3Cm(D)); s.position.set(xr + tk * .8, y0 + .2, 0); s.userData.c = [-.08, .5]; g.add(s);
+    }
     g.userData.key = key; G3.cot = g; G3.packG.add(g);
   }
   /* rollo: Ø en vertical a la izquierda (no gira) y el ancho de la hoja encima (gira con el rollo y se desvanece cuando queda de punta) */
