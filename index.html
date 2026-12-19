@@ -2018,6 +2018,7 @@ html.night .ix-v-side{background:#2C323B}
     {name:"Aseo e higiene", hint:"Servilletas, papel y limpieza"},
     {name:"Botellas", hint:"Botellas plásticas de 250 a 1000 ml"},
     {name:"Sorbetes", hint:"Sorbetes, sorbetones y removedores"},
+    {name:"Palos de pincho", hint:"De madera y bambú, de 17 a 40 cm"},
     {name:"Más productos", hint:"Pide lo que no encuentres"}
   ];
   /* CATALOGO-INICIO — generado desde el Cargador de productos. No editar a mano: se reemplaza al sincronizar. */
@@ -3179,11 +3180,19 @@ html.night .ix-v-side{background:#2C323B}
     if(/lonchera/.test(n + " " + norm(m))) return "img/cont-lonchera.webp";
     if(/contenedor/.test(n)) return "img/linea-cont-pop.webp";
     if(/sorbet/.test(n)) return "img/linea-sorbetes-v5.webp";
+    if(p.cat === "Palos de pincho") return palosImg(it);
     if(/tapa/.test(n)) return "img/linea-tapas.webp";
     if(p.cat === "Cubiertos") return "img/linea-cub-blanco.webp";
     return "";
   }
+  /* palos de pincho (19 dic 2026): renders propios por material; 17 cm = palo para choclo, más grueso */
+  function palosImg(it){
+    var R = it.rows || [], m = norm(it.m || ""), t = R.map(function(r){ return norm((r.tf || "") + " " + (r.va || "")); }).join(" ");
+    var k = /choclo/.test(t) ? "choclo" : /bambu/.test(t) && /madera/.test(t) ? "mixto" : /bambu/.test(t) ? "bambu" : "madera";
+    return "img/palos/" + k + ".webp";
+  }
   function cardArt(it){
+    if(it.p.cat === "Palos de pincho") return '<img class="foto" src="'+palosImg(it)+'" alt="'+esc("Palos de pincho " + (it.m || ""))+'" loading="lazy" decoding="async">';
     if(String(query || "").trim()){ var fd = fotoDe(it); if(fd) return '<img class="foto" src="'+fd+'" alt="'+esc((it.p.name || "") + " " + (it.label || it.m || ""))+'" loading="lazy" decoding="async">'; }
     if(SUBNAV[it.p.cat] === aseoGroup){ var si = subImg(aseoGroup(it)[0]); if(si) return si; }
     if(it.rows && it.p.art === "Platos" && pmShape(it)) return pmCardSVG(it);
@@ -5819,7 +5828,8 @@ html.night .ix-v-side{background:#2C323B}
     {cat: "Tapas", img: "img/linea-tapas.webp"},
     {cat: "Sorbetes", img: "img/linea-sorbetes-v5.webp"},
     {cat: "Aluminio", tipos: [["Papel aluminio", {grupo: "Papel aluminio"}], ["Envases", {grupo: "Envases"}], ["Tapas de cartón", {grupo: "Tapas de cartón"}]]},
-    {cat: "Botellas"}
+    {cat: "Botellas"},
+    {cat: "Palos de pincho", img: "img/palos/mixto.webp"}
   ];
   function cxHref(cat, q){ var p = new URLSearchParams(); p.set("cat", cat); Object.keys(q || {}).forEach(function(k){ p.set(k, q[k]); }); return "#catalogo?" + p.toString(); }
   function cxVivo(q){ var id = q && (q.sub || (q.fl === "grupo" && q.fp)); return !id || !!BY_ID[id]; }
