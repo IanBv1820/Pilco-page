@@ -5775,9 +5775,9 @@ html.night .ix-v-side{background:#2C323B}
     {cm: 11.4, d: 1.1, short: "Paleta de helado", fam: /paleta/i, name: "Paleta de helado", img: "img/palos/paleta.webp", flat: true, use: "Paleta plana de madera con puntas redondas: para helados, chupetes y manualidades."}
   ];
   /* empaques con foto (fotos de Ian, sin fondo): clave "<material>-<cm>" o "paleta" → {img, w y h en cm (medidos por lo que mide el producto dentro de la foto)} */
-  var PL_EMP = {"paleta": {img: "img/palos/emp-paleta.webp", w: 12.8, h: 20.4}, "bambu-17": {img: "img/palos/emp-bambu-17.webp", w: 12.6, h: 25}, "palillo": {img: "img/palos/emp-palillo.webp", w: 7, h: 8.2}};
+  var PL_EMP = {"paleta": {img: "img/palos/emp-paleta.webp", w: 12.8, h: 20.4}, "bambu-17": {img: "img/palos/emp-bambu-17.webp", w: 12.6, h: 25}, "palillo": {img: "img/palos/emp-palillo.webp", w: 7, h: 8.2}, "bambu-30": {img: "img/palos/emp-bambu-30.webp", w: 13, h: 39.5}};
   /* fotos de Ian del producto suelto (de pie, punta arriba); si no hay, se usa el render. w = ancho en cm según la foto */
-  var PL_FOTO = {"bambu-17": {img: "img/palos/foto-bambu-17.webp", w: 17 * 36 / 990}, "palillo": {img: "img/palos/foto-palillo.webp", w: 6.5 * 39 / 991}};
+  var PL_FOTO = {"bambu-17": {img: "img/palos/foto-bambu-17.webp", w: 17 * 36 / 990}, "palillo": {img: "img/palos/foto-palillo.webp", w: 6.5 * 39 / 991}, "bambu-30": {img: "img/palos/foto-bambu-30.webp", w: 30 * 28 / 1199, mm: 5}};
   var pl = {sel: 1, mat: "", q: 1, list: null, x0: null, swiped: false};
   function plMatOf(r){ return /bamb/i.test(r.tf || "") ? "Bambú" : "Madera"; }
   function plKey(e, mat){ return e.cfg.key ? e.cfg.key : e.cfg.flat ? "paleta" : (/bamb/i.test(mat) ? "bambu" : "madera") + "-" + e.cfg.cm; }
@@ -5819,7 +5819,8 @@ html.night .ix-v-side{background:#2C323B}
     $("pl-stage").innerHTML = plSceneSVG(e) + '<p class="cb-name" aria-hidden="true">' + esc(plName(e)) + '</p>';
     $("pl-t").textContent = plName(e);
     $("pl-use").textContent = e.cfg.use;
-    $("pl-med").textContent = e.cfg.flat ? String(e.cfg.cm).replace(".", ",") + " cm de largo · " + Math.round(e.cfg.d * 10) + " mm de ancho" : String(e.cfg.cm).replace(".", ",") + " cm de largo · " + Math.round(e.cfg.d * 10) + " mm de grosor";
+    var fmm = PL_FOTO[plKey(e, m)] && PL_FOTO[plKey(e, m)].mm; /* grosor que dice el empaque */
+    $("pl-med").textContent = fmm ? String(e.cfg.cm).replace(".", ",") + " cm de largo · " + fmm + " mm de grosor" : e.cfg.flat ? String(e.cfg.cm).replace(".", ",") + " cm de largo · " + Math.round(e.cfg.d * 10) + " mm de ancho" : String(e.cfg.cm).replace(".", ",") + " cm de largo · " + Math.round(e.cfg.d * 10) + " mm de grosor";
     $("pl-matbox").hidden = M.length < 2;
     $("pl-mats").innerHTML = M.map(function(v){ return '<button type="button" role="radio" data-plm="' + esc(v) + '" aria-checked="' + (v === m) + '">' + esc(v) + '</button>'; }).join("");
     $("pl-mn").textContent = m;
