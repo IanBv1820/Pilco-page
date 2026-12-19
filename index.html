@@ -5791,22 +5791,23 @@ html.night .ix-v-side{background:#2C323B}
   function plSceneSVG(e){
     var c = e.cfg, k = plKey(e, plMat(e)), emp = PL_EMP[k];
     var eh = emp ? emp.h : c.cm + 1.5, ew = emp ? emp.w : Math.max(3.2, c.cm * .14);
-    var top = Math.ceil(Math.max(c.cm, eh) + 1), F = top + .6, X = 2.2, pw = c.flat ? c.d : c.d, gap = Math.max(1.6, top * .08);
-    var ticks = "", nums = "", step = top > 20 ? 5 : 1;
-    for(var v = 0; v <= top; v++){ var y = F - v, big = v % 5 === 0; ticks += '<line x1="' + srN(big ? -.05 : .3) + '" y1="' + srN(y) + '" x2="1" y2="' + srN(y) + '"' + (big ? ' class="b"' : '') + '/>'; if(v % (top > 20 ? 5 : 2) === 0) nums += '<text x="-.55" y="' + srN(y + .28) + '">' + v + '</text>'; }
-    var item;
+    /* Ian (19 dic 2026): el empaque a la izquierda, el producto suelto a la derecha y la regla junto a él */
+    var top = Math.ceil(Math.max(c.cm, eh) + 1), F = top + .6, pw = c.d, gap = Math.max(1.6, top * .08);
     var fo = PL_FOTO[k]; if(fo) pw = fo.w;
+    var X = ew + gap, RX = X + pw + .7, ticks = "", nums = "";
+    for(var v = 0; v <= top; v++){ var y = F - v, big = v % 5 === 0; ticks += '<line x1="0" y1="' + srN(y) + '" x2="' + srN(big ? 1.05 : .7) + '" y2="' + srN(y) + '"' + (big ? ' class="b"' : '') + '/>'; if(v % (top > 20 ? 5 : 2) === 0) nums += '<text x="1.5" y="' + srN(y + .28) + '" style="text-anchor:start">' + v + '</text>'; }
+    var item;
     if(c.flat || fo) item = '<image href="' + (fo ? fo.img : c.img) + '" x="' + srN(X) + '" y="' + srN(F - c.cm) + '" width="' + srN(pw) + '" height="' + c.cm + '" preserveAspectRatio="none"/>';
     else item = '<g transform="translate(' + srN(X) + ' ' + srN(F) + ') rotate(-90)"><image href="img/palos/' + k + '.webp" x="0" y="0" width="' + c.cm + '" height="' + srN(pw) + '" preserveAspectRatio="none"/></g>';
-    var ex = X + pw + gap, side;
-    if(emp) side = '<g filter="url(#sr-sh)"><image href="' + emp.img + '" x="' + srN(ex) + '" y="' + srN(F - eh) + '" width="' + srN(ew) + '" height="' + srN(eh) + '" preserveAspectRatio="xMidYMax meet"/></g>';
-    else side = '<g class="pl-ph"><rect x="' + srN(ex) + '" y="' + srN(F - eh) + '" width="' + srN(ew) + '" height="' + srN(eh) + '" rx=".4"/><text transform="translate(' + srN(ex + ew / 2 + .35) + ' ' + srN(F - eh / 2) + ') rotate(-90)">Foto del empaque</text></g>';
-    var W = ex + ew + 1.2, H = top + 1.6;
-    return '<svg class="sr-svg pl-svg" viewBox="-1.6 -1.4 ' + srN(W + 1.6) + ' ' + srN(H + 1.6) + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="--u:' + srN(top / 42) + '"><defs>'
+    var side;
+    if(emp) side = '<g filter="url(#sr-sh)"><image href="' + emp.img + '" x="0" y="' + srN(F - eh) + '" width="' + srN(ew) + '" height="' + srN(eh) + '" preserveAspectRatio="xMidYMax meet"/></g>';
+    else side = '<g class="pl-ph"><rect x="0" y="' + srN(F - eh) + '" width="' + srN(ew) + '" height="' + srN(eh) + '" rx=".4"/><text transform="translate(' + srN(ew / 2 + .35) + ' ' + srN(F - eh / 2) + ') rotate(-90)">Foto del empaque</text></g>';
+    var W = RX + 3.4, H = top + 1.6;
+    return '<svg class="sr-svg pl-svg" viewBox="-1.2 -1.4 ' + srN(W + 1.2) + ' ' + srN(H + 1.6) + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="--u:' + srN(top / 42) + '"><defs>'
       + '<filter id="sr-sh" x="-60%" y="-5%" width="260%" height="110%"><feDropShadow dx=".06" dy=".05" stdDeviation=".05" flood-color="#2A2018" flood-opacity=".32"/><feDropShadow dx=".2" dy=".12" stdDeviation=".18" flood-color="#2A2018" flood-opacity=".12"/></filter>'
       + '</defs>'
-      + '<g class="sr-rule"><line class="base" x1="1" y1="' + srN(F - top) + '" x2="1" y2="' + srN(F) + '"/>' + ticks + nums + '<text class="u" x="-.55" y="' + srN(F - top - .7) + '">cm</text></g>'
-      + side + '<g filter="url(#sr-sh)">' + item + '</g></svg>';
+      + side + '<g filter="url(#sr-sh)">' + item + '</g>'
+      + '<g class="sr-rule" transform="translate(' + srN(RX) + ' 0)"><line class="base" x1="0" y1="' + srN(F - top) + '" x2="0" y2="' + srN(F) + '"/>' + ticks + nums + '<text class="u" x="1.5" y="' + srN(F - top - .7) + '" style="text-anchor:start">cm</text></g></svg>';
   }
   function plName(e){ return e.cfg.name || "Palo de pincho " + e.cfg.cm + " cm"; }
   function plSync(first){
