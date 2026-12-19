@@ -3190,6 +3190,7 @@ html.night .ix-v-side{background:#2C323B}
   function palosImg(it){
     var R = it.rows || [], m = norm(it.m || ""), t = R.map(function(r){ return norm((r.tf || "") + " " + (r.va || "")); }).join(" ");
     if(/paleta/.test(norm(it.p.name || ""))) return "img/palos/emp-paleta.webp";
+    if(/choclo/.test(t) && /bambu/.test(t)) return "img/palos/emp-bambu-17.webp";
     var k = /choclo/.test(t) ? "choclo" : /bambu/.test(t) && /madera/.test(t) ? "mixto" : /bambu/.test(t) ? "bambu" : "madera";
     return "img/palos/" + k + ".webp";
   }
@@ -5765,14 +5766,16 @@ html.night .ix-v-side{background:#2C323B}
      una medida a la vez, el palo acostado sobre el mostrador a tamaño real junto a la regla, y arriba su empaque a la misma escala.
      Palos: renders propios (img/palos/<material>-<cm>.webp). Empaques: fotos de Ian en img/palos/emp-<material>-<cm>.webp (PL_EMP). */
   var PL_CFG = [
-    {cm: 17, d: .5, short: "17 cm", fam: /pincho/i, use: "Más grueso y corto: para choclos asados, salchipapas en palito y frutas."},
+    {cm: 17, d: .5, short: "17 cm", fam: /pincho/i, name: "Palo para choclo 17 cm", use: "De bambú, más grueso y corto (5 mm): para choclos asados, salchipapas en palito y frutas."},
     {cm: 30, d: .3, short: "30 cm", fam: /pincho/i, use: "El más usado: para pinchos de carne, pollo y brochetas."},
     {cm: 34, d: .3, short: "34 cm", fam: /pincho/i, use: "Un poco más largo: pinchos grandes y parrillas."},
     {cm: 40, d: .4, short: "40 cm", fam: /pincho/i, use: "El más largo y grueso: para pinchos grandes y asados."},
     {cm: 11.4, d: 1.1, short: "Paleta de helado", fam: /paleta/i, name: "Paleta de helado", img: "img/palos/paleta.webp", flat: true, use: "Paleta plana de madera con puntas redondas: para helados, chupetes y manualidades."}
   ];
   /* empaques con foto (fotos de Ian, sin fondo): clave "<material>-<cm>" o "paleta" → {img, w y h en cm (medidos por lo que mide el producto dentro de la foto)} */
-  var PL_EMP = {"paleta": {img: "img/palos/emp-paleta.webp", w: 12.8, h: 20.4}};
+  var PL_EMP = {"paleta": {img: "img/palos/emp-paleta.webp", w: 12.8, h: 20.4}, "bambu-17": {img: "img/palos/emp-bambu-17.webp", w: 12.6, h: 25}};
+  /* fotos de Ian del producto suelto (de pie, punta arriba); si no hay, se usa el render. w = ancho en cm según la foto */
+  var PL_FOTO = {"bambu-17": {img: "img/palos/foto-bambu-17.webp", w: 17 * 36 / 990}};
   var pl = {sel: 1, mat: "", q: 1, list: null, x0: null, swiped: false};
   function plMatOf(r){ return /bamb/i.test(r.tf || "") ? "Bambú" : "Madera"; }
   function plKey(e, mat){ return e.cfg.flat ? "paleta" : (/bamb/i.test(mat) ? "bambu" : "madera") + "-" + e.cfg.cm; }
@@ -5792,7 +5795,8 @@ html.night .ix-v-side{background:#2C323B}
     var ticks = "", nums = "", step = top > 20 ? 5 : 1;
     for(var v = 0; v <= top; v++){ var y = F - v, big = v % 5 === 0; ticks += '<line x1="' + srN(big ? -.05 : .3) + '" y1="' + srN(y) + '" x2="1" y2="' + srN(y) + '"' + (big ? ' class="b"' : '') + '/>'; if(v % (top > 20 ? 5 : 2) === 0) nums += '<text x="-.55" y="' + srN(y + .28) + '">' + v + '</text>'; }
     var item;
-    if(c.flat) item = '<image href="' + c.img + '" x="' + srN(X) + '" y="' + srN(F - c.cm) + '" width="' + srN(pw) + '" height="' + c.cm + '" preserveAspectRatio="none"/>';
+    var fo = PL_FOTO[k]; if(fo) pw = fo.w;
+    if(c.flat || fo) item = '<image href="' + (fo ? fo.img : c.img) + '" x="' + srN(X) + '" y="' + srN(F - c.cm) + '" width="' + srN(pw) + '" height="' + c.cm + '" preserveAspectRatio="none"/>';
     else item = '<g transform="translate(' + srN(X) + ' ' + srN(F) + ') rotate(-90)"><image href="img/palos/' + k + '.webp" x="0" y="0" width="' + c.cm + '" height="' + srN(pw) + '" preserveAspectRatio="none"/></g>';
     var ex = X + pw + gap, side;
     if(emp) side = '<g filter="url(#sr-sh)"><image href="' + emp.img + '" x="' + srN(ex) + '" y="' + srN(F - eh) + '" width="' + srN(ew) + '" height="' + srN(eh) + '" preserveAspectRatio="xMidYMax meet"/></g>';
@@ -5811,7 +5815,7 @@ html.night .ix-v-side{background:#2C323B}
     var M = plMats(e), m = plMat(e), row = plRow(e), pres = presLabel((row && row.pres) || e.it.p.pres || "Paquete");
     $("pl-stage").innerHTML = plSceneSVG(e) + '<p class="cb-name" aria-hidden="true">' + esc(plName(e)) + '</p>';
     $("pl-t").textContent = plName(e);
-    $("pl-use").textContent = /choclo/i.test((row && row.va) || "") ? "Para choclo: más grueso y corto, aguanta el peso de la mazorca." : e.cfg.use;
+    $("pl-use").textContent = e.cfg.use;
     $("pl-med").textContent = e.cfg.flat ? String(e.cfg.cm).replace(".", ",") + " cm de largo · " + Math.round(e.cfg.d * 10) + " mm de ancho" : e.cfg.cm + " cm de largo · " + Math.round(e.cfg.d * 10) + " mm de grosor";
     $("pl-matbox").hidden = M.length < 2;
     $("pl-mats").innerHTML = M.map(function(v){ return '<button type="button" role="radio" data-plm="' + esc(v) + '" aria-checked="' + (v === m) + '">' + esc(v) + '</button>'; }).join("");
