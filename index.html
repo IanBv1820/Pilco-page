@@ -3192,7 +3192,9 @@ html.night .ix-v-side{background:#2C323B}
     if(/paleta/.test(norm(it.p.name || ""))) return "img/palos/emp-paleta.webp";
     if(/palillo/.test(norm(it.p.name || ""))) return "img/palos/emp-palillo.webp";
     if(/cuadrad/.test(norm(it.p.name || ""))) return "img/palos/emp-cuadrado.webp";
-    if(/choclo/.test(t) && /bambu/.test(t)) return "img/palos/emp-bambu-17.webp";
+    if(/cuadrad/.test(m)) return "img/palos/emp-cuadrado.webp";
+    var cm = parseInt(m, 10), emp = {17: "emp-bambu-17", 40: "emp-madera-40"}[cm] || (cm === 30 || cm === 34 ? (/madera/.test(t) ? "emp-madera-" : "emp-bambu-") + cm : "");
+    if(emp) return "img/palos/" + emp + ".webp";
     var k = /choclo/.test(t) ? "choclo" : /bambu/.test(t) && /madera/.test(t) ? "mixto" : /bambu/.test(t) ? "bambu" : "madera";
     return "img/palos/" + k + ".webp";
   }
