@@ -1315,8 +1315,7 @@ html.night .hmenu{--hv-bg:#191724;--hv-line:#354155;--hv-ink:#eef2fa;--hv-mut:#a
 /* fundas */
 .hmenu .hm-track{background:none;z-index:1}
 .hmenu .hm-track::after{height:1px;background:var(--hv-floor)}
-.hmenu .hm-stage:not(.all) .hm-bag:not(.on){filter:grayscale(.6);opacity:.3}
-.hmenu .hm-stage:not(.all) .hm-bag:not(.on):hover{opacity:.55}
+.hmenu .hm-stage:not(.all) .hm-bag:not(.on){opacity:0;pointer-events:none} /* Ian (19 dic 2026): solo la funda elegida */
 .hmenu .hm-bag img{filter:var(--hv-bag-sh)}
 .hmenu .hm-bag.clear img{opacity:.66;filter:drop-shadow(0 0 1px var(--hv-tag-ink)) saturate(.3) brightness(1.05)}
 .hmenu .hm-tag{transform:translate(-50%,-12px);gap:3px;line-height:1.2;font-family:var(--body);font-size:11px;font-weight:600;color:var(--hv-tag-ink);background:var(--hv-tag);border:1px solid var(--hv-tag-line);padding:6px 10px;border-radius:8px}
@@ -3555,9 +3554,8 @@ html.night .ix-v-side{background:#2C323B}
       if(x1 - x0 <= W - 32){ hmPos = vis - (x0 + x1)/2; min = max = hmPos; }
       else { max = 18 - x0; min = W - 18 - x1; hmPos = Math.max(min, Math.min(max, vis - (q.x + q.w/2))); }
     } else {
-      /* Ian (17 dic 2026): la funda elegida va a la izquierda del mostrador, no al centro */
-      var A = Math.max(28, W * .07) + PL;
-      hmPos = A - q.x; min = A - fl.x; max = A - f0.x;
+      /* Ian (19 dic 2026): se ve una sola funda a la vez, centrada en el recuadro (como chequeras y naturales); «Ver todas» sigue mostrando todas */
+      hmPos = W/2 - (q.x + (q.w + PR - PL)/2); min = W/2 - (fl.x + fl.w/2); max = W/2 - (f0.x + f0.w/2);
     }
     hmGeo = {pos: pos, its: its, W: W, L: 0, min: min, max: max};
     var stp = $("hm-stamp");
