@@ -2018,7 +2018,7 @@ html.night .ix-v-side{background:#2C323B}
     {name:"Aseo e higiene", hint:"Servilletas, papel y limpieza"},
     {name:"Botellas", hint:"Botellas plásticas de 250 a 1000 ml"},
     {name:"Sorbetes", hint:"Sorbetes, sorbetones y removedores"},
-    {name:"Palos de pincho", hint:"De madera y bambú, de 17 a 40 cm"},
+    {name:"Palos y paletas", hint:"De madera y bambú: pinchos y paletas de helado"},
     {name:"Más productos", hint:"Pide lo que no encuentres"}
   ];
   /* CATALOGO-INICIO — generado desde el Cargador de productos. No editar a mano: se reemplaza al sincronizar. */
@@ -3180,19 +3180,21 @@ html.night .ix-v-side{background:#2C323B}
     if(/lonchera/.test(n + " " + norm(m))) return "img/cont-lonchera.webp";
     if(/contenedor/.test(n)) return "img/linea-cont-pop.webp";
     if(/sorbet/.test(n)) return "img/linea-sorbetes-v5.webp";
-    if(p.cat === "Palos de pincho") return palosImg(it);
+    if(p.cat === CAT_PALOS) return palosImg(it);
     if(/tapa/.test(n)) return "img/linea-tapas.webp";
     if(p.cat === "Cubiertos") return "img/linea-cub-blanco.webp";
     return "";
   }
+  var CAT_PALOS = "Palos y paletas"; /* Ian (19 dic 2026): todo lo de madera junto (pinchos, paletas de helado…) */
   /* palos de pincho (19 dic 2026): renders propios por material; 17 cm = palo para choclo, más grueso */
   function palosImg(it){
     var R = it.rows || [], m = norm(it.m || ""), t = R.map(function(r){ return norm((r.tf || "") + " " + (r.va || "")); }).join(" ");
+    if(/paleta/.test(norm(it.p.name || ""))) return "img/palos/emp-paleta.webp";
     var k = /choclo/.test(t) ? "choclo" : /bambu/.test(t) && /madera/.test(t) ? "mixto" : /bambu/.test(t) ? "bambu" : "madera";
     return "img/palos/" + k + ".webp";
   }
   function cardArt(it){
-    if(it.p.cat === "Palos de pincho") return '<img class="foto" src="'+palosImg(it)+'" alt="'+esc("Palos de pincho " + (it.m || ""))+'" loading="lazy" decoding="async">';
+    if(it.p.cat === CAT_PALOS) return '<img class="foto" src="'+palosImg(it)+'" alt="'+esc("Palos de pincho " + (it.m || ""))+'" loading="lazy" decoding="async">';
     if(String(query || "").trim()){ var fd = fotoDe(it); if(fd) return '<img class="foto" src="'+fd+'" alt="'+esc((it.p.name || "") + " " + (it.label || it.m || ""))+'" loading="lazy" decoding="async">'; }
     if(SUBNAV[it.p.cat] === aseoGroup){ var si = subImg(aseoGroup(it)[0]); if(si) return si; }
     if(it.rows && it.p.art === "Platos" && pmShape(it)) return pmCardSVG(it);
@@ -5763,38 +5765,46 @@ html.night .ix-v-side{background:#2C323B}
      una medida a la vez, el palo acostado sobre el mostrador a tamaño real junto a la regla, y arriba su empaque a la misma escala.
      Palos: renders propios (img/palos/<material>-<cm>.webp). Empaques: fotos de Ian en img/palos/emp-<material>-<cm>.webp (PL_EMP). */
   var PL_CFG = [
-    {cm: 17, d: .5, use: "Más grueso y corto: para choclos asados, salchipapas en palito y frutas."},
-    {cm: 30, d: .3, use: "El más usado: para pinchos de carne, pollo y brochetas."},
-    {cm: 34, d: .3, use: "Un poco más largo: pinchos grandes y parrillas."},
-    {cm: 40, d: .4, use: "El más largo y grueso: para pinchos grandes y asados."}
+    {cm: 17, d: .5, short: "17 cm", fam: /pincho/i, use: "Más grueso y corto: para choclos asados, salchipapas en palito y frutas."},
+    {cm: 30, d: .3, short: "30 cm", fam: /pincho/i, use: "El más usado: para pinchos de carne, pollo y brochetas."},
+    {cm: 34, d: .3, short: "34 cm", fam: /pincho/i, use: "Un poco más largo: pinchos grandes y parrillas."},
+    {cm: 40, d: .4, short: "40 cm", fam: /pincho/i, use: "El más largo y grueso: para pinchos grandes y asados."},
+    {cm: 11.4, d: 1.1, short: "Paleta de helado", fam: /paleta/i, name: "Paleta de helado", img: "img/palos/paleta.webp", flat: true, use: "Paleta plana de madera con puntas redondas: para helados, chupetes y manualidades."}
   ];
-  /* empaques con foto: clave "<material>-<cm>" → {img, w (largo en cm), h (ancho en cm)} */
-  var PL_EMP = {};
+  /* empaques con foto (fotos de Ian, sin fondo): clave "<material>-<cm>" o "paleta" → {img, w y h en cm (medidos por lo que mide el producto dentro de la foto)} */
+  var PL_EMP = {"paleta": {img: "img/palos/emp-paleta.webp", w: 12.8, h: 20.4}};
   var pl = {sel: 1, mat: "", q: 1, list: null, x0: null, swiped: false};
   function plMatOf(r){ return /bamb/i.test(r.tf || "") ? "Bambú" : "Madera"; }
-  function plKey(mat, cm){ return (/bamb/i.test(mat) ? "bambu" : "madera") + "-" + cm; }
+  function plKey(e, mat){ return e.cfg.flat ? "paleta" : (/bamb/i.test(mat) ? "bambu" : "madera") + "-" + e.cfg.cm; }
   function plList(){
-    var its = ITEMS.filter(function(it){ return it.p.cat === "Palos de pincho" && it.rows; }), L = [];
-    PL_CFG.forEach(function(c){ var it = its.filter(function(x){ return parseInt(x.m, 10) === c.cm; })[0]; if(it && it.rows.some(function(r){ return !r.out; })) L.push({cfg: c, it: it}); });
+    var its = ITEMS.filter(function(it){ return it.p.cat === CAT_PALOS && it.rows; }), L = [];
+    PL_CFG.forEach(function(c){ var it = its.filter(function(x){ return c.fam.test(x.p.name || "") && (c.flat || parseInt(x.m, 10) === c.cm); })[0]; if(it && it.rows.some(function(r){ return !r.out; })) L.push({cfg: c, it: it}); });
     return {L: L, rest: its.filter(function(x){ return !L.some(function(e){ return e.it === x; }); })};
   }
   function plMats(e){ var M = []; e.it.rows.forEach(function(r){ if(!r.out){ var m = plMatOf(r); if(M.indexOf(m) < 0) M.push(m); } }); return M; }
   function plMat(e){ var M = plMats(e); return M.indexOf(pl.mat) >= 0 ? pl.mat : M[0]; }
   function plRow(e){ var m = plMat(e); return e.it.rows.filter(function(r){ return !r.out && plMatOf(r) === m; })[0]; }
+  /* de pie: regla vertical a la izquierda (0 abajo), el producto parado y su empaque al lado, todo a la misma escala */
   function plSceneSVG(e){
-    var c = e.cfg, k = plKey(plMat(e), c.cm), R = 9.2, ticks = "", nums = "", emp = PL_EMP[k], top = "";
-    if(emp){ var eh = Math.min(5.2, emp.h), ew = emp.w * eh / emp.h; top = '<g filter="url(#sr-sh)"><image href="' + emp.img + '" x="0" y="' + srN(R - 2.2 - eh) + '" width="' + srN(ew) + '" height="' + srN(eh) + '" preserveAspectRatio="xMinYMax meet"/></g>'; }
-    else top = '<g class="pl-ph"><rect x="0" y="' + srN(R - 6.6) + '" width="' + (c.cm + .5) + '" height="4" rx=".5"/><text x="' + srN((c.cm + .5) / 2) + '" y="' + srN(R - 4.35) + '">Aquí va la foto del empaque</text></g>';
-    var ph = c.d * 1.0, img = 'img/palos/' + k + '.webp';
-    var palo = '<g filter="url(#sr-sh)"><image href="' + img + '" x="0" y="' + srN(R - .3 - ph) + '" width="' + c.cm + '" height="' + srN(ph) + '" preserveAspectRatio="none"/></g>';
-    for(var v = 0; v <= 41; v++){ var big = v % 5 === 0; ticks += '<line x1="' + v + '" y1="' + R + '" x2="' + v + '" y2="' + srN(R + (big ? .62 : .32)) + '"' + (big ? ' class="b"' : '') + '/>'; if(big) nums += '<text x="' + v + '" y="' + srN(R + 1.5) + '">' + v + '</text>'; }
-    return '<svg class="sr-svg pl-svg" viewBox="-1.2 1.6 44.4 10" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs>'
-      + '<filter id="sr-sh" x="-5%" y="-60%" width="110%" height="260%"><feDropShadow dx="0" dy=".06" stdDeviation=".05" flood-color="#2A2018" flood-opacity=".34"/><feDropShadow dx="0" dy=".2" stdDeviation=".18" flood-color="#2A2018" flood-opacity=".12"/></filter>'
+    var c = e.cfg, k = plKey(e, plMat(e)), emp = PL_EMP[k];
+    var eh = emp ? emp.h : c.cm + 1.5, ew = emp ? emp.w : Math.max(3.2, c.cm * .14);
+    var top = Math.ceil(Math.max(c.cm, eh) + 1), F = top + .6, X = 2.2, pw = c.flat ? c.d : c.d, gap = Math.max(1.6, top * .08);
+    var ticks = "", nums = "", step = top > 20 ? 5 : 1;
+    for(var v = 0; v <= top; v++){ var y = F - v, big = v % 5 === 0; ticks += '<line x1="' + srN(big ? -.05 : .3) + '" y1="' + srN(y) + '" x2="1" y2="' + srN(y) + '"' + (big ? ' class="b"' : '') + '/>'; if(v % (top > 20 ? 5 : 2) === 0) nums += '<text x="-.55" y="' + srN(y + .28) + '">' + v + '</text>'; }
+    var item;
+    if(c.flat) item = '<image href="' + c.img + '" x="' + srN(X) + '" y="' + srN(F - c.cm) + '" width="' + srN(pw) + '" height="' + c.cm + '" preserveAspectRatio="none"/>';
+    else item = '<g transform="translate(' + srN(X) + ' ' + srN(F) + ') rotate(-90)"><image href="img/palos/' + k + '.webp" x="0" y="0" width="' + c.cm + '" height="' + srN(pw) + '" preserveAspectRatio="none"/></g>';
+    var ex = X + pw + gap, side;
+    if(emp) side = '<g filter="url(#sr-sh)"><image href="' + emp.img + '" x="' + srN(ex) + '" y="' + srN(F - eh) + '" width="' + srN(ew) + '" height="' + srN(eh) + '" preserveAspectRatio="xMidYMax meet"/></g>';
+    else side = '<g class="pl-ph"><rect x="' + srN(ex) + '" y="' + srN(F - eh) + '" width="' + srN(ew) + '" height="' + srN(eh) + '" rx=".4"/><text transform="translate(' + srN(ex + ew / 2 + .35) + ' ' + srN(F - eh / 2) + ') rotate(-90)">Foto del empaque</text></g>';
+    var W = ex + ew + 1.2, H = top + 1.6;
+    return '<svg class="sr-svg pl-svg" viewBox="-1.6 -1.4 ' + srN(W + 1.6) + ' ' + srN(H + 1.6) + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="--u:' + srN(top / 42) + '"><defs>'
+      + '<filter id="sr-sh" x="-60%" y="-5%" width="260%" height="110%"><feDropShadow dx=".06" dy=".05" stdDeviation=".05" flood-color="#2A2018" flood-opacity=".32"/><feDropShadow dx=".2" dy=".12" stdDeviation=".18" flood-color="#2A2018" flood-opacity=".12"/></filter>'
       + '</defs>'
-      + '<g class="sr-rule"><line class="base" x1="0" y1="' + R + '" x2="41" y2="' + R + '"/>' + ticks + nums + '<text class="u" x="41.9" y="' + srN(R + 1.5) + '">cm</text></g>'
-      + top + palo + '</svg>';
+      + '<g class="sr-rule"><line class="base" x1="1" y1="' + srN(F - top) + '" x2="1" y2="' + srN(F) + '"/>' + ticks + nums + '<text class="u" x="-.55" y="' + srN(F - top - .7) + '">cm</text></g>'
+      + side + '<g filter="url(#sr-sh)">' + item + '</g></svg>';
   }
-  function plName(e){ return "Palo de pincho " + e.cfg.cm + " cm"; }
+  function plName(e){ return e.cfg.name || "Palo de pincho " + e.cfg.cm + " cm"; }
   function plSync(first){
     var L = pl.list, e = L && L[pl.sel], sec = document.querySelector(".plm"); if(!e || !sec) return;
     sec.querySelectorAll(".cb-m").forEach(function(b, i){ b.setAttribute("aria-pressed", i === pl.sel); });
@@ -5802,17 +5812,17 @@ html.night .ix-v-side{background:#2C323B}
     $("pl-stage").innerHTML = plSceneSVG(e) + '<p class="cb-name" aria-hidden="true">' + esc(plName(e)) + '</p>';
     $("pl-t").textContent = plName(e);
     $("pl-use").textContent = /choclo/i.test((row && row.va) || "") ? "Para choclo: más grueso y corto, aguanta el peso de la mazorca." : e.cfg.use;
-    $("pl-med").textContent = e.cfg.cm + " cm de largo · " + Math.round(e.cfg.d * 10) + " mm de grosor";
+    $("pl-med").textContent = e.cfg.flat ? String(e.cfg.cm).replace(".", ",") + " cm de largo · " + Math.round(e.cfg.d * 10) + " mm de ancho" : e.cfg.cm + " cm de largo · " + Math.round(e.cfg.d * 10) + " mm de grosor";
     $("pl-matbox").hidden = M.length < 2;
     $("pl-mats").innerHTML = M.map(function(v){ return '<button type="button" role="radio" data-plm="' + esc(v) + '" aria-checked="' + (v === m) + '">' + esc(v) + '</button>'; }).join("");
     $("pl-mn").textContent = m;
     $("pl-pu").textContent = "· " + pres.toLowerCase();
-    $("pl-stage").setAttribute("aria-label", plName(e) + " de " + m.toLowerCase() + ", a tamaño real junto a su empaque.");
+    $("pl-stage").setAttribute("aria-label", plName(e) + " de " + m.toLowerCase() + ", de pie junto a su empaque, a la misma escala.");
     pmCount($("pl-pr"), row && typeof row.p === "number" ? row.p : null, first);
   }
   function plGo(i){ if(!pl.list || i < 0 || i >= pl.list.length || i === pl.sel) return; pl.sel = i; plSync(); }
   function plAdd(btn){
-    var e = pl.list[pl.sel], it = e.it, row = plRow(e); if(!row) return;
+    var e = pl.list[pl.sel], it = e.it, row = plRow(e); if(!row) return; /* palos y paletas */
     var R = it.rows.filter(function(r){ return !r.out; }), sel = {};
     ["tf", "va", "c", "pres"].forEach(function(k){ if(valsOf(R, k).length > 1 && row[k]) sel[k] = row[k]; });
     var g = findGroup(it.key), key = JSON.stringify(sel);
@@ -5820,7 +5830,7 @@ html.night .ix-v-side{background:#2C323B}
     if(ln) ln.qty = Math.min(9999, (ln.qty || 0) + pl.q);
     else { var nl = newLine0(it); nl.sel = sel; nl.qty = pl.q; if(g) g.lines.push(nl); else cart.push({key: it.key, lines: [nl]}); }
     save(); renderCart(); flyToCart(btn);
-    toast("Agregado: " + pl.q + " " + unitWord(it.units[0], pl.q) + " · " + plName(e).toLowerCase() + " de " + plMat(e).toLowerCase() + ".");
+    toast("Agregado: " + pl.q + " " + unitWord(it.units[0], pl.q) + " · " + plName(e).toLowerCase() + (plMats(e).length > 1 ? " de " + plMat(e).toLowerCase() : "") + ".");
   }
   function plClick(ev){
     var b = ev.target.closest("[data-pl]");
@@ -5832,15 +5842,15 @@ html.night .ix-v-side{background:#2C323B}
   function renderPalos(){
     var D = plList(); if(D.L.length < 2) return false;
     pl.list = D.L; if(pl.sel >= D.L.length) pl.sel = 0;
-    $("cat-count").textContent = D.L.length + " medidas" + (CATALOGO_FECHA ? " · precios actualizados al " + CATALOGO_FECHA : "");
+    $("cat-count").textContent = D.L.length + " productos" + (CATALOGO_FECHA ? " · precios actualizados al " + CATALOGO_FECHA : "");
     $("cat-empty").hidden = true;
     $("cat-grid").innerHTML = '<section class="pgroup srm plm">' + LINES_BTN
-      + '<div class="pg-head"><h3>Elige tu palo de pincho.</h3><p>A tamaño real, junto a su empaque.</p></div>'
+      + '<div class="pg-head"><h3>Palos y paletas.</h3><p>De madera y bambú. Cada uno junto a su empaque, a la misma escala.</p></div>'
       + '<div class="cb-grid"><div class="cb-left"><div class="cb-view">'
       + '<div class="cb-stage sr-stage pl-stage" id="pl-stage" tabindex="0" role="img"></div>'
-      + '<div class="cb-models" role="group" aria-label="Medida">' + D.L.map(function(x, i){ return '<button type="button" class="cb-m" data-pl="' + i + '" aria-pressed="false">' + x.cfg.cm + ' cm</button>'; }).join("") + '</div>'
+      + '<div class="cb-models" role="group" aria-label="Producto">' + D.L.map(function(x, i){ return '<button type="button" class="cb-m" data-pl="' + i + '" aria-pressed="false">' + esc(x.cfg.short) + '</button>'; }).join("") + '</div>'
       + '</div></div>'
-      + '<div class="cb-panel"><p class="cb-kick">Palos de pincho</p><h3 class="cb-t" id="pl-t" aria-live="polite"></h3><p class="cb-use" id="pl-use"></p>'
+      + '<div class="cb-panel"><p class="cb-kick">Palos y paletas</p><h3 class="cb-t" id="pl-t" aria-live="polite"></h3><p class="cb-use" id="pl-use"></p>'
       + '<p class="cb-spec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 3v18M17 3v18M7 7h3M7 11h2M7 15h3M7 19h2"/></svg><span><b id="pl-med"></b> <small>aprox.</small></span></p>'
       + '<div class="cb-opt" id="pl-matbox"><p class="cb-lab">Material: <b id="pl-mn"></b></p><div class="pl-mats" id="pl-mats" role="radiogroup" aria-label="Material"></div></div>'
       + '<div class="cb-price"><b id="pl-pr"></b><span id="pl-pu"></span></div>'
@@ -5929,7 +5939,7 @@ html.night .ix-v-side{background:#2C323B}
     {cat: "Sorbetes", img: "img/linea-sorbetes-v5.webp"},
     {cat: "Aluminio", tipos: [["Papel aluminio", {grupo: "Papel aluminio"}], ["Envases", {grupo: "Envases"}], ["Tapas de cartón", {grupo: "Tapas de cartón"}]]},
     {cat: "Botellas"},
-    {cat: "Palos de pincho", img: "img/palos/mixto.webp"}
+    {cat: "Palos y paletas", img: "img/palos/mixto.webp"}
   ];
   function cxHref(cat, q){ var p = new URLSearchParams(); p.set("cat", cat); Object.keys(q || {}).forEach(function(k){ p.set(k, q[k]); }); return "#catalogo?" + p.toString(); }
   function cxVivo(q){ var id = q && (q.sub || (q.fl === "grupo" && q.fp)); return !id || !!BY_ID[id]; }
@@ -5988,7 +5998,7 @@ html.night .ix-v-side{background:#2C323B}
     if(catFilter === "Tarrinas" && !q && subSel && TV[subSel]){ renderTarrinas(); return; } /* v143 */
     if(catFilter === "Cubiertos" && !q && renderCubiertos()) return; /* v173 */
     if(catFilter === "Sorbetes" && !q && renderSorbetes()) return; /* v184 */
-    if(catFilter === "Palos de pincho" && !q && renderPalos()) return; /* 19 dic 2026 */
+    if(catFilter === CAT_PALOS && !q && renderPalos()) return; /* 19 dic 2026 */
     if(catFilter === "Botellas" && !q && renderBotellas()) return; /* Ian (16 nov 2026): una botella a la vez, fotos de Blender */
     var nivel = NIVEL[catFilter] && !q;
     if(nivel && !subSel){
@@ -7776,12 +7786,12 @@ html.night #view-catalogo :is(.cbm,.srm) .cb-m[aria-pressed="true"]{background:#
 }
 @media (prefers-reduced-motion:reduce){#view-catalogo .cbm .cb-it,.srm .sr-it{transition:none}}
 /* Palos de pincho (19 dic 2026): el mismo mostrador de los sorbetes, con el empaque arriba del palo */
-#cat-grid .plm .cb-stage{height:clamp(130px,38vw,170px)}
-@media (min-width:761px){#cat-grid .plm .cb-stage{height:300px}}
-.plm .pl-svg .sr-rule text{font-size:.78px}
-.plm .pl-svg .sr-rule line{stroke-width:.05}
-.plm .pl-ph rect{fill:rgba(94,82,66,.06);stroke:rgba(94,82,66,.35);stroke-width:.06;stroke-dasharray:.3 .25}
-.plm .pl-ph text{fill:rgba(94,82,66,.6);font-size:1.05px;font-family:var(--body);font-weight:500;text-anchor:middle}
+#cat-grid .plm .cb-stage{height:clamp(300px,92vw,380px)}
+@media (min-width:761px){#cat-grid .plm .cb-stage{height:440px}}
+.plm .pl-svg .sr-rule text{font-size:calc(var(--u) * 1px);text-anchor:end}
+.plm .pl-svg .sr-rule line{stroke-width:calc(var(--u) * .06px)}
+.plm .pl-ph rect{fill:rgba(94,82,66,.06);stroke:rgba(94,82,66,.35);stroke-width:.08;stroke-dasharray:.35 .3}
+.plm .pl-ph text{fill:rgba(94,82,66,.6);font-size:1.1px;font-family:var(--body);font-weight:500;text-anchor:middle}
 .plm .pl-mats{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .plm .pl-mats button{font:inherit;font-weight:600;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
 .plm .pl-mats button[aria-checked="true"]{background:var(--pp-navy);border-color:var(--pp-navy);color:#fff}
