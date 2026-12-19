@@ -7156,6 +7156,13 @@ html.night .hc{background:#1E3A8A}
   #cat-grid .vt-stage{height:min(430px,max(280px,calc(100svh - 268px)))}
   #cat-grid .vt-left:has(.vt-zones) .vt-stage{height:min(430px,max(280px,calc(100svh - 330px)))}
 }
+/* Ian (19 dic 2026): menú de haladeras como el de las demás fundas: el recuadro de la funda a la izquierda y las opciones a la derecha */
+@media (min-width:900px){
+  .hmenu{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+  .hmenu .hm-ctrl{grid-template-columns:1fr;gap:18px}
+  .hmenu .hm-hint{display:none}
+  #cat-grid .hmenu .hm-stage{height:min(520px,max(320px,calc(100svh - 300px)))}
+}
 /* en el celular también, contando la barra de abajo */
 @media (max-width:760px){
   #cat-grid .cbm .cb-stage{height:min(400px,max(280px,calc(100svh - 370px)))}
