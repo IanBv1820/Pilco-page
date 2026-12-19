@@ -3191,6 +3191,7 @@ html.night .ix-v-side{background:#2C323B}
     var R = it.rows || [], m = norm(it.m || ""), t = R.map(function(r){ return norm((r.tf || "") + " " + (r.va || "")); }).join(" ");
     if(/paleta/.test(norm(it.p.name || ""))) return "img/palos/emp-paleta.webp";
     if(/palillo/.test(norm(it.p.name || ""))) return "img/palos/emp-palillo.webp";
+    if(/cuadrad/.test(norm(it.p.name || ""))) return "img/palos/emp-cuadrado.webp";
     if(/choclo/.test(t) && /bambu/.test(t)) return "img/palos/emp-bambu-17.webp";
     var k = /choclo/.test(t) ? "choclo" : /bambu/.test(t) && /madera/.test(t) ? "mixto" : /bambu/.test(t) ? "bambu" : "madera";
     return "img/palos/" + k + ".webp";
@@ -5772,12 +5773,13 @@ html.night .ix-v-side{background:#2C323B}
     {cm: 34, d: .3, short: "34 cm", fam: /pincho/i, use: "Un poco más largo: pinchos grandes y parrillas."},
     {cm: 40, d: .4, short: "40 cm", fam: /pincho/i, use: "El más largo y grueso: para pinchos grandes y asados."},
     {cm: 6.5, d: .25, short: "Palillos de dientes", fam: /palillo/i, key: "palillo", name: "Palillos de dientes", use: "De bambú, con punta en los dos lados. Vienen en cajita de 30 g, ideales para mesas, bocaditos y aceitunas."},
-    {cm: 11.4, d: 1.1, short: "Paleta de helado", fam: /paleta/i, name: "Paleta de helado", img: "img/palos/paleta.webp", flat: true, use: "Paleta plana de madera con puntas redondas: para helados, chupetes y manualidades."}
+    {cm: 11.4, d: 1.1, short: "Paleta de helado", fam: /paleta/i, name: "Paleta de helado", img: "img/palos/paleta.webp", flat: true, use: "Paleta plana de madera con puntas redondas: para helados, chupetes y manualidades."},
+    {cm: 12, d: .5, short: "Palo cuadrado", fam: /cuadrad/i, key: "cuadrado", name: "Palo cuadrado 12 cm", use: "Palito cuadrado de madera, paquete de 150: para chupetes, manzanas acarameladas y manualidades."},
   ];
   /* empaques con foto (fotos de Ian, sin fondo): clave "<material>-<cm>" o "paleta" → {img, w y h en cm (medidos por lo que mide el producto dentro de la foto)} */
-  var PL_EMP = {"paleta": {img: "img/palos/emp-paleta.webp", w: 12.8, h: 20.4}, "bambu-17": {img: "img/palos/emp-bambu-17.webp", w: 12.6, h: 25}, "palillo": {img: "img/palos/emp-palillo.webp", w: 7, h: 8.2}, "bambu-30": {img: "img/palos/emp-bambu-30.webp", w: 13, h: 39.5}, "bambu-34": {img: "img/palos/emp-bambu-34.webp", w: 13.7, h: 41.6}};
+  var PL_EMP = {"paleta": {img: "img/palos/emp-paleta.webp", w: 12.8, h: 20.4}, "bambu-17": {img: "img/palos/emp-bambu-17.webp", w: 12.6, h: 25}, "palillo": {img: "img/palos/emp-palillo.webp", w: 7, h: 8.2}, "bambu-30": {img: "img/palos/emp-bambu-30.webp", w: 13, h: 39.5}, "bambu-34": {img: "img/palos/emp-bambu-34.webp", w: 13.7, h: 41.6}, "madera-30": {img: "img/palos/emp-madera-30.webp", w: 10.3, h: 36.1}, "cuadrado": {img: "img/palos/emp-cuadrado.webp", w: 11.5, h: 17.8}};
   /* fotos de Ian del producto suelto (de pie, punta arriba); si no hay, se usa el render. w = ancho en cm según la foto */
-  var PL_FOTO = {"bambu-17": {img: "img/palos/foto-bambu-17.webp", w: 17 * 36 / 990}, "palillo": {img: "img/palos/foto-palillo.webp", w: 6.5 * 39 / 991}, "bambu-30": {img: "img/palos/foto-bambu-30.webp", w: 30 * 28 / 1199, mm: 5}, "bambu-34": {img: "img/palos/foto-bambu-30.webp", w: 30 * 28 / 1199, mm: 5}}; /* Ian: el de 34 usa el mismo pincho suelto del de 30 */
+  var PL_FOTO = {"bambu-17": {img: "img/palos/foto-bambu-17.webp", w: 17 * 36 / 990}, "palillo": {img: "img/palos/foto-palillo.webp", w: 6.5 * 39 / 991}, "bambu-30": {img: "img/palos/foto-bambu-30.webp", w: 30 * 28 / 1199, mm: 5}, "bambu-34": {img: "img/palos/foto-bambu-30.webp", w: 30 * 28 / 1199, mm: 5}, "madera-30": {img: "img/palos/foto-bambu-30.webp", w: 30 * 28 / 1199, mm: 5}, "cuadrado": {img: "img/palos/foto-cuadrado.webp", w: 12 * 60 / 989}}; /* Ian: el de 34 usa el mismo pincho suelto del de 30 */
   var pl = {sel: 1, mat: "", q: 1, list: null, x0: null, swiped: false};
   function plMatOf(r){ return /bamb/i.test(r.tf || "") ? "Bambú" : "Madera"; }
   function plKey(e, mat){ return e.cfg.key ? e.cfg.key : e.cfg.flat ? "paleta" : (/bamb/i.test(mat) ? "bambu" : "madera") + "-" + e.cfg.cm; }
