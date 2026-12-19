@@ -3190,6 +3190,7 @@ html.night .ix-v-side{background:#2C323B}
   function palosImg(it){
     var R = it.rows || [], m = norm(it.m || ""), t = R.map(function(r){ return norm((r.tf || "") + " " + (r.va || "")); }).join(" ");
     if(/paleta/.test(norm(it.p.name || ""))) return "img/palos/emp-paleta.webp";
+    if(/palillo/.test(norm(it.p.name || ""))) return "img/palos/emp-palillo.webp";
     if(/choclo/.test(t) && /bambu/.test(t)) return "img/palos/emp-bambu-17.webp";
     var k = /choclo/.test(t) ? "choclo" : /bambu/.test(t) && /madera/.test(t) ? "mixto" : /bambu/.test(t) ? "bambu" : "madera";
     return "img/palos/" + k + ".webp";
@@ -5770,18 +5771,19 @@ html.night .ix-v-side{background:#2C323B}
     {cm: 30, d: .3, short: "30 cm", fam: /pincho/i, use: "El más usado: para pinchos de carne, pollo y brochetas."},
     {cm: 34, d: .3, short: "34 cm", fam: /pincho/i, use: "Un poco más largo: pinchos grandes y parrillas."},
     {cm: 40, d: .4, short: "40 cm", fam: /pincho/i, use: "El más largo y grueso: para pinchos grandes y asados."},
+    {cm: 6.5, d: .25, short: "Palillos de dientes", fam: /palillo/i, key: "palillo", name: "Palillos de dientes", use: "De bambú, con punta en los dos lados. Vienen en cajita de 30 g, ideales para mesas, bocaditos y aceitunas."},
     {cm: 11.4, d: 1.1, short: "Paleta de helado", fam: /paleta/i, name: "Paleta de helado", img: "img/palos/paleta.webp", flat: true, use: "Paleta plana de madera con puntas redondas: para helados, chupetes y manualidades."}
   ];
   /* empaques con foto (fotos de Ian, sin fondo): clave "<material>-<cm>" o "paleta" → {img, w y h en cm (medidos por lo que mide el producto dentro de la foto)} */
-  var PL_EMP = {"paleta": {img: "img/palos/emp-paleta.webp", w: 12.8, h: 20.4}, "bambu-17": {img: "img/palos/emp-bambu-17.webp", w: 12.6, h: 25}};
+  var PL_EMP = {"paleta": {img: "img/palos/emp-paleta.webp", w: 12.8, h: 20.4}, "bambu-17": {img: "img/palos/emp-bambu-17.webp", w: 12.6, h: 25}, "palillo": {img: "img/palos/emp-palillo.webp", w: 7, h: 8.2}};
   /* fotos de Ian del producto suelto (de pie, punta arriba); si no hay, se usa el render. w = ancho en cm según la foto */
-  var PL_FOTO = {"bambu-17": {img: "img/palos/foto-bambu-17.webp", w: 17 * 36 / 990}};
+  var PL_FOTO = {"bambu-17": {img: "img/palos/foto-bambu-17.webp", w: 17 * 36 / 990}, "palillo": {img: "img/palos/foto-palillo.webp", w: 6.5 * 39 / 991}};
   var pl = {sel: 1, mat: "", q: 1, list: null, x0: null, swiped: false};
   function plMatOf(r){ return /bamb/i.test(r.tf || "") ? "Bambú" : "Madera"; }
-  function plKey(e, mat){ return e.cfg.flat ? "paleta" : (/bamb/i.test(mat) ? "bambu" : "madera") + "-" + e.cfg.cm; }
+  function plKey(e, mat){ return e.cfg.key ? e.cfg.key : e.cfg.flat ? "paleta" : (/bamb/i.test(mat) ? "bambu" : "madera") + "-" + e.cfg.cm; }
   function plList(){
     var its = ITEMS.filter(function(it){ return it.p.cat === CAT_PALOS && it.rows; }), L = [];
-    PL_CFG.forEach(function(c){ var it = its.filter(function(x){ return c.fam.test(x.p.name || "") && (c.flat || parseInt(x.m, 10) === c.cm); })[0]; if(it && it.rows.some(function(r){ return !r.out; })) L.push({cfg: c, it: it}); });
+    PL_CFG.forEach(function(c){ var it = its.filter(function(x){ return c.fam.test(x.p.name || "") && (c.flat || c.key || parseInt(x.m, 10) === c.cm); })[0]; if(it && it.rows.some(function(r){ return !r.out; })) L.push({cfg: c, it: it}); });
     return {L: L, rest: its.filter(function(x){ return !L.some(function(e){ return e.it === x; }); })};
   }
   function plMats(e){ var M = []; e.it.rows.forEach(function(r){ if(!r.out){ var m = plMatOf(r); if(M.indexOf(m) < 0) M.push(m); } }); return M; }
@@ -5817,7 +5819,7 @@ html.night .ix-v-side{background:#2C323B}
     $("pl-stage").innerHTML = plSceneSVG(e) + '<p class="cb-name" aria-hidden="true">' + esc(plName(e)) + '</p>';
     $("pl-t").textContent = plName(e);
     $("pl-use").textContent = e.cfg.use;
-    $("pl-med").textContent = e.cfg.flat ? String(e.cfg.cm).replace(".", ",") + " cm de largo · " + Math.round(e.cfg.d * 10) + " mm de ancho" : e.cfg.cm + " cm de largo · " + Math.round(e.cfg.d * 10) + " mm de grosor";
+    $("pl-med").textContent = e.cfg.flat ? String(e.cfg.cm).replace(".", ",") + " cm de largo · " + Math.round(e.cfg.d * 10) + " mm de ancho" : String(e.cfg.cm).replace(".", ",") + " cm de largo · " + Math.round(e.cfg.d * 10) + " mm de grosor";
     $("pl-matbox").hidden = M.length < 2;
     $("pl-mats").innerHTML = M.map(function(v){ return '<button type="button" role="radio" data-plm="' + esc(v) + '" aria-checked="' + (v === m) + '">' + esc(v) + '</button>'; }).join("");
     $("pl-mn").textContent = m;
