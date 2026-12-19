@@ -7799,7 +7799,14 @@ html.night #view-catalogo :is(.cbm,.srm) .cb-m[aria-pressed="true"]{background:#
 @media (prefers-reduced-motion:reduce){#view-catalogo .cbm .cb-it,.srm .sr-it{transition:none}}
 /* Palos de pincho (19 dic 2026): el mismo mostrador de los sorbetes, con el empaque arriba del palo */
 #cat-grid .plm .cb-stage{height:clamp(300px,92vw,380px)}
-@media (min-width:761px){#cat-grid .plm .cb-stage{height:440px}}
+/* Ian (19 dic): que la vitrina entre completa en la pantalla de la compu (no se estira al alto del panel de compra) */
+@media (min-width:761px){#cat-grid .plm .cb-stage{height:min(420px,max(260px,calc(100svh - 290px)))}}
+@media (min-width:860px){
+  #view-catalogo .plm .cb-grid{align-items:start}
+  #view-catalogo .plm .cb-left{display:block}
+  #view-catalogo .plm .cb-view{display:block}
+  #cat-grid .plm .cb-stage{flex:none;min-height:0;height:min(420px,max(260px,calc(100svh - 290px)))}
+}
 .plm .pl-svg .sr-rule text{font-size:calc(var(--u) * 1px);text-anchor:end}
 .plm .pl-svg .sr-rule line{stroke-width:calc(var(--u) * .06px)}
 .plm .pl-ph rect{fill:rgba(94,82,66,.06);stroke:rgba(94,82,66,.35);stroke-width:.08;stroke-dasharray:.35 .3}
