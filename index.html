@@ -4808,7 +4808,7 @@ html.night .ix-v-side{background:#2C323B}
     "Viandas": {set: "via", word: "Vianda", order: ["vianda"], def: "vianda", uso: "De espuma (foam), redonda, con la tapa unida y cierre de lengüeta.", txt: {}},
     /* reposteros (dic 2026, modelos de Blender desde las fotos de Ian): 5, 7, 9 y 12 oz; script «reposteros 3D» al final (window.repMount / repModel) */
     "Reposteros": {rep: true, set: "rep", word: "Repostero", lbl: "Medida", sub: "Elige la medida y míralo en 3D.", order: ["repostero 5 oz", "repostero 7 oz", "repostero 9 oz", "repostero 12 oz"], def: "repostero 7 oz", uso: "De espuma (foam), sin tapa.",
-      txt: {"repostero 5 oz": "Chato: 13,5 cm de diámetro y 3,1 cm de alto.", "repostero 7 oz": "14,5 cm de diámetro y 5 cm de alto.", "repostero 9 oz": "15,5 cm de diámetro y 5,2 cm de alto, de base ancha, con el borde ondulado.", "repostero 12 oz": "16,6 cm de diámetro y 5,8 cm de alto, de base ancha, con el borde ondulado."}}
+      txt: {"repostero 5 oz": "Chato: 13,5 cm de diámetro y 3,1 cm de alto.", "repostero 7 oz": "14,5 cm de diámetro y 5 cm de alto.", "repostero 9 oz": "16,3 cm de diámetro y 4,2 cm de alto, de base ancha, con el borde ondulado.", "repostero 12 oz": "17,4 cm de diámetro y 4,8 cm de alto, de base ancha, con el borde ondulado."}}
   };
   function ctLab(it){ return it.label || (/^repostero\s/i.test(it.m || "") ? it.m.replace(/^repostero\s*/i, "") : ""); } /* la vianda es un solo producto: no tiene etiqueta de tipo */
   var ctv = {k: "compartido", c: "", q: 1, bk: false, bko: {n: 1, s: 0}, cfg: CT_CFG.Contenedores};
@@ -8515,7 +8515,7 @@ html body :is(.ix-hoy b, .brand small, .pf-b small, .rel-lab, .fm-lab, .pm-lab, 
   var REP_K = ["repostero 5 oz", "repostero 7 oz", "repostero 9 oz", "repostero 12 oz"], REP_BIN = "img/3d/reposteros.bin";
   var REP_COL = {"repostero 5 oz": [0xDBBE68, 0x6A5A2A, 0x231C08]}, REP_W = [0xF5F4F0, 0x4A4844, 0x181715];
   /* cotas (Ian: «el 7, el 9 y el 12 se ven iguales»): diámetro del ala y alto, en cm, las medidas del modelado */
-  var REP_MED = {"repostero 5 oz": ["13,5", "3,1"], "repostero 7 oz": ["14,5", "5"], "repostero 9 oz": ["15,5", "5,2"], "repostero 12 oz": ["16,6", "5,8"]};
+  var REP_MED = {"repostero 5 oz": ["13,5", "3,1"], "repostero 7 oz": ["14,5", "5"], "repostero 9 oz": ["16,3", "4,2"], "repostero 12 oz": ["17,4", "4,8"]};
   var REP_F = {r: .5, cc: .3, ccr: .4, ao: 0, emi: .12, sh: .42, ex: .64, ga: .00007}; /* grano suave (Ian: el relieve fuerte no es el diseño original) */
   var R3 = null, rStage = null, rData = null, rKey = "", rRaf = 0, rIo = null, rRo = null, rT0 = 0;
   var easeOut = bez(.23, 1, .32, 1);
