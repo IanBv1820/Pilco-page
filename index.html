@@ -5984,6 +5984,7 @@ html.night .ix-v-side{background:#2C323B}
   function renderCatalog(){
     /* v208: dentro de una línea (sin búsqueda) el catálogo no repite título, buscador ni el aviso grande: va directo a los productos */
     var vc = $("view-catalogo"); if(vc) vc.classList.toggle("en-linea", !!catFilter && !String(query || "").trim());
+    if(catFilter === "Platos y portacomidas" && window.repPre) window.repPre(); /* reposteros: three.js y el de 7 oz empiezan a bajar al entrar a la línea */
     renderCatalog0.apply(this, arguments); relatedStrip(); vitFit();
   }
   /* v195 (Ian): si se abrió una vitrina nueva (cubiertos, sorbetes, fundas, vasos, tarrinas…), se baja hasta ella una sola vez */
@@ -8129,6 +8130,9 @@ html.night{--pp-edge:rgba(143,162,255,.5);--pp-lift:0 1px 2px rgba(0,0,0,.3),0 1
 #cat-grid .ct-stage.sin-3d{display:none}
 /* reposteros sin WebGL: la foto de estudio (fondo grafito, igual que el mostrador) */
 #cat-grid .ct-stage img.rep-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#cat-grid .ct-stage img.rep-ph{z-index:1;transition:opacity .25s ease-out}
+#cat-grid .ct-stage img.rep-ph.fuera{opacity:0}
+#cat-grid .ct-stage.rep-cargando svg.rep-cotas{opacity:0!important}
 /* cotas de los reposteros: diámetro y alto en cm, aparecen cuando el repostero termina de subir */
 #cat-grid .ct-stage svg.rep-cotas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .25s ease-out}
 #cat-grid .ct-stage svg.rep-cotas path{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.2}
@@ -8509,15 +8513,25 @@ html body :is(.ix-hoy b, .brand small, .pf-b small, .rel-lab, .fm-lab, .pm-lab, 
     });
   };
   /* ---------- reposteros 3D (dic 2026): 5, 7, 9 y 12 oz, modelos de Blender (reposteros-3d/modelar_repostero.py) desde las fotos de Ian ----------
-     img/3d/reposteros.bin (PPC1, una parte por medida, en el orden de REP_K). Todos a la misma escala: se nota cuál es más grande.
+     img/3d/rep-{5,7,9,12}.bin (PPC1, uno por medida; salen de reposteros-3d/a_pagina.py + partir_bin.js). Todos a la misma escala: se nota cuál es más grande.
      Al entrar y al cambiar de medida el repostero sube desde el mostrador y gira despacio unos 50° (1,6 s); luego se queda quieto. Nada en bucle ni se arrastra.
      Con «reducir movimiento» aparece quieto. Sin WebGL: la foto de estudio img/reposteros/r{oz}.webp. Usa mat(), studioEnv() y grainTex() de arriba. */
-  var REP_K = ["repostero 5 oz", "repostero 7 oz", "repostero 9 oz", "repostero 12 oz"], REP_BIN = "img/3d/reposteros.bin";
+  /* carga (Ian: «tardan un poco en cargar»): un archivo por medida (img/3d/rep-{oz}.bin, de reposteros-3d/partir_bin.js); primero la que se ve, las demás después.
+     three.js y el modelo bajan a la vez, y mientras tanto el mostrador ya muestra la foto de esa medida. Al cambiar un modelo, subir REP_V. */
+  var REP_K = ["repostero 5 oz", "repostero 7 oz", "repostero 9 oz", "repostero 12 oz"], REP_V = "2";
+  function repOz(k){ return (/(\d+)\s*oz/.exec(k) || [0, 7])[1]; }
+  function repBin(k){ return "img/3d/rep-" + repOz(k) + ".bin?v=" + REP_V; }
+  var rBuf = {};
+  function repGet(k){ /* promesa con el ArrayBuffer de esa medida (se pide una sola vez) */
+    if(!rBuf[k]) rBuf[k] = fetch(repBin(k)).then(function(r){ if(!r.ok) throw 0; return r.arrayBuffer(); });
+    rBuf[k].catch(function(){ rBuf[k] = null; });
+    return rBuf[k];
+  }
   var REP_COL = {"repostero 5 oz": [0xDBBE68, 0x6A5A2A, 0x231C08]}, REP_W = [0xF5F4F0, 0x4A4844, 0x181715];
   /* cotas (Ian: «el 7, el 9 y el 12 se ven iguales»): diámetro del ala y alto, en cm, las medidas del modelado */
   var REP_MED = {"repostero 5 oz": ["13,5", "3,1"], "repostero 7 oz": ["14,5", "5"], "repostero 9 oz": ["16,3", "4,2"], "repostero 12 oz": ["17,4", "4,8"]};
   var REP_F = {r: .5, cc: .3, ccr: .4, ao: 0, emi: .12, sh: .42, ex: .64, ga: .00007}; /* grano suave (Ian: el relieve fuerte no es el diseño original) */
-  var R3 = null, rStage = null, rData = null, rKey = "", rRaf = 0, rIo = null, rRo = null, rT0 = 0;
+  var R3 = null, rStage = null, rKey = "", rRaf = 0, rIo = null, rRo = null, rT0 = 0;
   var easeOut = bez(.23, 1, .32, 1);
   function repFoto(el, k){
     var oz = (/(\d+)\s*oz/.exec(k) || [0, 7])[1], im = el.querySelector("img.rep-foto");
@@ -8525,7 +8539,16 @@ html body :is(.ix-hoy b, .brand small, .pf-b small, .rel-lab, .fm-lab, .pm-lab, 
     im.src = "img/reposteros/r" + oz + ".webp"; im.alt = "Repostero de " + oz + " oz";
     el.classList.add("rep-sin-3d");
   }
-  function repInit(parts){
+  function repEspera(el, k){ /* foto de esa medida mientras baja su modelo (se desvanece cuando el 3D está listo) */
+    var im = el.querySelector("img.rep-ph");
+    if(!im){ im = document.createElement("img"); im.className = "rep-foto rep-ph"; im.alt = ""; im.decoding = "async"; el.appendChild(im); }
+    im.src = "img/reposteros/r" + repOz(k) + ".webp"; im.classList.remove("fuera");
+  }
+  function repListo(el){
+    var im = el && el.querySelector("img.rep-ph"); if(!im || im.classList.contains("fuera")) return;
+    im.classList.add("fuera"); setTimeout(function(){ if(im.classList.contains("fuera")) im.remove(); }, 400);
+  }
+  function repInit(){
     var cv = document.createElement("canvas"); cv.setAttribute("role", "img");
     var r = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true});
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.outputEncoding = THREE.sRGBEncoding;
@@ -8546,10 +8569,13 @@ html body :is(.ix-hoy b, .brand small, .pf-b small, .rel-lab, .fm-lab, .pm-lab, 
     var shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(c2), transparent: true, depthWrite: false, toneMapped: false}));
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = .0002; sc.add(shadow);
     /* el repostero sale del mostrador: lo que está bajo el piso no se dibuja */
-    var tex = grainTex(), spin = new THREE.Group(), lift = new THREE.Group(), meshes = {}, size = {};
+    var spin = new THREE.Group(), lift = new THREE.Group();
     sc.add(lift); lift.add(spin);
-    parts.forEach(function(g, i){
-      var k = REP_K[i]; if(!k) return;
+    return {cv: cv, r: r, sc: sc, cam: cam, spin: spin, lift: lift, shadow: shadow, meshes: {}, size: {}, tex: grainTex()};
+  }
+  function repAdd(k, g){ /* agrega al mostrador el modelo de una medida, ya bajado */
+    if(R3.meshes[k]) return; var tex = R3.tex, size = R3.size, spin = R3.spin, meshes = R3.meshes;
+    (function(){
       var n = g.attributes.position.count, c = new Uint8Array(n * 3); c.fill(255);
       g.setAttribute("color", new THREE.BufferAttribute(c, 3, true));      /* sin oclusión horneada: color de vértice blanco */
       var nr = g.attributes.normal, nf = new Float32Array(nr.count * 3); for(var q = 0; q < nr.count; q++){ nf[q * 3] = nr.array[q * 3] / 127; nf[q * 3 + 1] = nr.array[q * 3 + 1] / 127; nf[q * 3 + 2] = nr.array[q * 3 + 2] / 127; }
@@ -8565,19 +8591,18 @@ html body :is(.ix-hoy b, .brand small, .pf-b small, .rel-lab, .fm-lab, .pm-lab, 
       m.color.setHex(t[0]); m.sheen.setHex(t[1]); m.emissive.setHex(t[2]).multiplyScalar(REP_F.emi);
       m.customProgramCacheKey = function(){ return "rep-" + REP_F.ga; };
       var me = new THREE.Mesh(g, m); me.castShadow = me.receiveShadow = true; me.visible = false; spin.add(me); meshes[k] = me;
-    });
-    return {cv: cv, r: r, sc: sc, cam: cam, spin: spin, lift: lift, shadow: shadow, meshes: meshes, size: size};
+    })();
   }
   function repFit(){
     if(!R3 || !rStage) return;
     var w = rStage.clientWidth, h = rStage.clientHeight; if(!w || !h) return;
     R3.r.setSize(w, h, false); R3.cam.aspect = w / h;
     var vf = R3.cam.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * R3.cam.aspect);
-    /* encuadre fijo para el de 12 oz (16,6 cm): los cuatro a la misma escala */
-    R3.dist = Math.max(.13 / Math.tan(hf / 2), .092 / Math.tan(vf / 2)); R3.cam.updateProjectionMatrix();
+    /* encuadre fijo para el de 12 oz (17,4 cm) y su cota de alto: los cuatro a la misma escala */
+    R3.dist = Math.max(.145 / Math.tan(hf / 2), .092 / Math.tan(vf / 2)); R3.cam.updateProjectionMatrix();
   }
   function repDraw(p){
-    if(!R3 || !rStage || !rStage.isConnected) return;
+    if(!R3 || !rStage || !rStage.isConnected) return; if(!R3.dist) repFit(); if(!R3.dist) return;
     var z = R3.size[rKey] || {d: .15, h: .05}, u = easeOut(Math.min(1, p / .45)), s = easeOut(p);
     R3.lift.position.y = -z.h * 1.05 * (1 - u);                     /* sube desde el mostrador */
     R3.spin.rotation.y = -.9 * (1 - s) - .35;                       /* gira despacio y termina de tres cuartos */
@@ -8600,7 +8625,7 @@ html body :is(.ix-hoy b, .brand small, .pf-b small, .rel-lab, .fm-lab, .pm-lab, 
       '<text x="' + f(c0[0] + 12) + '" y="' + f((c0[1] + c1[1]) / 2 + 5) + '">' + m[1] + ' cm</text>';
   }
   function repPlay(){
-    cancelAnimationFrame(rRaf);
+    cancelAnimationFrame(rRaf); repListo(rStage);
     if(calm()) return repDraw(1);
     rT0 = performance.now();
     rRaf = requestAnimationFrame(function f(now){ var p = Math.min(1, (now - rT0) / 1600); repDraw(p); if(p < 1 && rStage && rStage.isConnected) rRaf = requestAnimationFrame(f); });
@@ -8612,29 +8637,54 @@ html body :is(.ix-hoy b, .brand small, .pf-b small, .rel-lab, .fm-lab, .pm-lab, 
     R3.cv.setAttribute("aria-label", "Repostero de " + (/(\d+)\s*oz/.exec(rKey) || [0, ""])[1] + " oz en 3D");
   }
   /* el chip de medida del panel (renderCont → ctClick) */
+  function repFalla(el){
+    if(rStage !== el) return; el.classList.remove("rep-cargando");
+    var ph = el.querySelector("img.rep-ph"); if(ph) ph.classList.remove("rep-ph", "fuera");
+    repFoto(el, rKey);
+  }
+  function repTrae(k, el, listo){ /* asegura el modelo de k en el mostrador y luego llama a listo() */
+    if(R3 && R3.meshes[k]) return listo();
+    repGet(k).then(function(buf){
+      if(rStage !== el || !R3) return;
+      try{ repAdd(k, parse(buf)[0]); }catch(e){ return repFalla(el); }
+      listo();
+    }, function(){ repFalla(el); });
+  }
+  /* el chip de medida del panel (renderCont → ctClick) */
   window.repModel = function(k){
-    if(!rStage) return;
-    if(rStage.classList.contains("rep-sin-3d")) return repFoto(rStage, k);
-    repShow(k); if(!R3) return; repPlay();
+    var el = rStage; if(!el) return;
+    if(el.classList.contains("rep-sin-3d")) return repFoto(el, k);
+    rKey = REP_K.indexOf(k) > -1 ? k : REP_K[1];
+    if(!R3) return repEspera(el, rKey);              /* todavía bajando three.js: repMount sigue con la medida nueva */
+    if(R3.meshes[rKey]){ repShow(rKey); repListo(el); el.classList.remove("rep-cargando"); return repPlay(); }
+    repEspera(el, rKey); el.classList.add("rep-cargando");
+    repTrae(rKey, el, function(){ if(rKey !== k) return; repShow(k); repListo(el); el.classList.remove("rep-cargando"); repPlay(); });
   };
+  /* los otros tamaños, después del primero y sin competir con él */
+  function repResto(el){ REP_K.forEach(function(k){ repGet(k).then(function(buf){ if(R3 && !R3.meshes[k]) try{ repAdd(k, parse(buf)[0]); }catch(e){} }, function(){}); }); }
+  /* precarga (Ian: «tardan un poco en cargar»): al entrar a Platos y portacomidas ya se piden three.js y el repostero de 7 oz */
+  window.repPre = function(){ if(window.__repPre) return; window.__repPre = 1; loadThree(function(){}); repGet(REP_K[1]); };
   window.repMount = function(el){
     if(rIo){ rIo.disconnect(); rIo = null; } if(rRo){ rRo.disconnect(); rRo = null; } cancelAnimationFrame(rRaf);
     rStage = el; if(!el) return;
     rKey = el.getAttribute("data-modelo") || REP_K[1];
-    var fail = function(){ if(rStage === el) repFoto(el, rKey); };
+    if(!R3 || !R3.meshes[rKey]){ repEspera(el, rKey); el.classList.add("rep-cargando"); }
+    repGet(rKey);                                     /* el modelo baja a la vez que three.js */
     loadThree(function(ok){
-      if(rStage !== el) return; if(!ok) return fail();
-      if(!rData) rData = fetch(REP_BIN).then(function(r){ if(!r.ok) throw 0; return r.arrayBuffer(); });
-      rData.then(function(buf){
+      if(rStage !== el) return; if(!ok) return repFalla(el);
+      try{ if(!R3) R3 = repInit(); }catch(e){ R3 = null; return repFalla(el); }
+      var k = rKey;
+      repTrae(k, el, function(){
         if(rStage !== el) return;
-        try{ if(!R3) R3 = repInit(parse(buf)); }catch(e){ R3 = null; return fail(); }
-        repShow(rKey); el.insertBefore(R3.cv, el.firstChild);
-        repFit(); repDraw(0);
+        el.insertBefore(R3.cv, el.firstChild); repFit();
         if("ResizeObserver" in window){ rRo = new ResizeObserver(function(){ repFit(); repDraw(1); }); rRo.observe(el); }
+        repResto(el);
+        if(rKey !== k) return window.repModel(rKey);   /* cambió de medida mientras bajaba */
+        repShow(rKey); repDraw(0); el.classList.remove("rep-cargando");
         if(calm() || !("IntersectionObserver" in window)) return repPlay();
         rIo = new IntersectionObserver(function(es){ if(es[0].isIntersecting){ rIo.disconnect(); rIo = null; repPlay(); } }, {threshold: .4});
         rIo.observe(el);
-      }, function(){ rData = null; fail(); });
+      });
     });
   };
   var st0 = document.getElementById("ct-stage"); if(st0) window.ctMount(st0);

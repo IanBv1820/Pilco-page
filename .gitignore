@@ -14,3 +14,8 @@
 # Reposteros: fotos de referencia y modelos de Blender (no se publican)
 reposteros-ref/
 reposteros-3d/*.blend
+
+# Cabeceras de caché de Cloudflare (los modelos de reposteros llevan ?v= y se guardan un año)
+!/_headers
+# Los reposteros se publican por medida (rep-*.bin); el archivo junto solo sirve para partirlos
+img/3d/reposteros.bin
