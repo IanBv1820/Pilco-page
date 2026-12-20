@@ -4808,7 +4808,7 @@ html.night .ix-v-side{background:#2C323B}
     "Viandas": {set: "via", word: "Vianda", order: ["vianda"], def: "vianda", uso: "De espuma (foam), redonda, con la tapa unida y cierre de lengüeta.", txt: {}},
     /* reposteros (dic 2026, modelos de Blender desde las fotos de Ian): 5, 7, 9 y 12 oz; script «reposteros 3D» al final (window.repMount / repModel) */
     "Reposteros": {rep: true, set: "rep", word: "Repostero", lbl: "Medida", sub: "Elige la medida y míralo en 3D.", order: ["repostero 5 oz", "repostero 7 oz", "repostero 9 oz", "repostero 12 oz"], def: "repostero 7 oz", uso: "De espuma (foam), sin tapa.",
-      txt: {"repostero 5 oz": "Chato: 13,5 cm de diámetro y 3 cm de alto.", "repostero 7 oz": "14,5 cm de diámetro y 5 cm de alto.", "repostero 9 oz": "15,5 cm de diámetro y 5,4 cm de alto, con el borde ondulado.", "repostero 12 oz": "16,6 cm de diámetro y 6 cm de alto, con el borde ondulado."}}
+      txt: {"repostero 5 oz": "Chato: 13,5 cm de diámetro y 3,1 cm de alto.", "repostero 7 oz": "14,5 cm de diámetro y 5 cm de alto.", "repostero 9 oz": "15,5 cm de diámetro y 5,4 cm de alto, con el borde ondulado.", "repostero 12 oz": "16,6 cm de diámetro y 6 cm de alto, con el borde ondulado."}}
   };
   function ctLab(it){ return it.label || (/^repostero\s/i.test(it.m || "") ? it.m.replace(/^repostero\s*/i, "") : ""); } /* la vianda es un solo producto: no tiene etiqueta de tipo */
   var ctv = {k: "compartido", c: "", q: 1, bk: false, bko: {n: 1, s: 0}, cfg: CT_CFG.Contenedores};
@@ -8129,6 +8129,11 @@ html.night{--pp-edge:rgba(143,162,255,.5);--pp-lift:0 1px 2px rgba(0,0,0,.3),0 1
 #cat-grid .ct-stage.sin-3d{display:none}
 /* reposteros sin WebGL: la foto de estudio (fondo grafito, igual que el mostrador) */
 #cat-grid .ct-stage img.rep-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+/* cotas de los reposteros: diámetro y alto en cm, aparecen cuando el repostero termina de subir */
+#cat-grid .ct-stage svg.rep-cotas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .25s ease-out}
+#cat-grid .ct-stage svg.rep-cotas path{fill:none;stroke:rgba(255,255,255,.55);stroke-width:1.2}
+#cat-grid .ct-stage svg.rep-cotas text{fill:rgba(255,255,255,.88);font:600 14px/1 var(--font,system-ui),system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#cat-grid .ct-stage.rep-sin-3d svg.rep-cotas{display:none}
 /* fondo grafito (Ian eligió entre grafito, gris y azul): el blanco de la espuma necesita contraste; el beige «no queda». Combina con los bloques negros de la página */
 #view-catalogo .ct-stage[data-fondo="grafito"],html.night #view-catalogo .ct-stage[data-fondo="grafito"]{border:0;background:radial-gradient(120% 95% at 50% 30%,#3B403E 0,#222625 52%,#151817 100%)}
 #view-catalogo .ct-stage[data-fondo="grafito"] .vt-badge,html.night #view-catalogo .ct-stage[data-fondo="grafito"] .vt-badge{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.26);color:rgba(255,255,255,.78)}
@@ -8509,7 +8514,9 @@ html body :is(.ix-hoy b, .brand small, .pf-b small, .rel-lab, .fm-lab, .pm-lab, 
      Con «reducir movimiento» aparece quieto. Sin WebGL: la foto de estudio img/reposteros/r{oz}.webp. Usa mat(), studioEnv() y grainTex() de arriba. */
   var REP_K = ["repostero 5 oz", "repostero 7 oz", "repostero 9 oz", "repostero 12 oz"], REP_BIN = "img/3d/reposteros.bin";
   var REP_COL = {"repostero 5 oz": [0xDBBE68, 0x6A5A2A, 0x231C08]}, REP_W = [0xF5F4F0, 0x4A4844, 0x181715];
-  var REP_F = {r: .5, cc: .3, ccr: .4, ao: 0, emi: .12, sh: .42, ex: .64, ga: .00011}; /* grano suave (Ian: el relieve fuerte no es el diseño original) */
+  /* cotas (Ian: «el 7, el 9 y el 12 se ven iguales»): diámetro del ala y alto, en cm, las medidas del modelado */
+  var REP_MED = {"repostero 5 oz": ["13,5", "3,1"], "repostero 7 oz": ["14,5", "5"], "repostero 9 oz": ["15,5", "5,4"], "repostero 12 oz": ["16,6", "6"]};
+  var REP_F = {r: .5, cc: .3, ccr: .4, ao: 0, emi: .12, sh: .42, ex: .64, ga: .00007}; /* grano suave (Ian: el relieve fuerte no es el diseño original) */
   var R3 = null, rStage = null, rData = null, rKey = "", rRaf = 0, rIo = null, rRo = null, rT0 = 0;
   var easeOut = bez(.23, 1, .32, 1);
   function repFoto(el, k){
@@ -8527,7 +8534,7 @@ html body :is(.ix-hoy b, .brand small, .pf-b small, .rel-lab, .fm-lab, .pm-lab, 
     var sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1.5, .05, 10);
     sc.environment = studioEnv(r);
     /* luz de costado (como las fotos de estudio): marca las nervaduras sin exagerarlas */
-    var key = new THREE.DirectionalLight(0xfff6ec, 1.15); key.position.set(-.9, .9, .55); sc.add(key);
+    var key = new THREE.DirectionalLight(0xfff6ec, 1.35); key.position.set(-1, .55, .35); sc.add(key); /* más baja y de costado: marca nervaduras y lóbulos */
     key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 5; key.shadow.bias = -.0004; key.shadow.normalBias = .0015;
     var sh = key.shadow.camera; sh.left = sh.bottom = -.18; sh.right = sh.top = .18; sh.near = .5; sh.far = 2.2; sh.updateProjectionMatrix();
     var floor = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShadowMaterial({opacity: REP_F.sh}));
@@ -8567,7 +8574,7 @@ html body :is(.ix-hoy b, .brand small, .pf-b small, .rel-lab, .fm-lab, .pm-lab, 
     R3.r.setSize(w, h, false); R3.cam.aspect = w / h;
     var vf = R3.cam.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * R3.cam.aspect);
     /* encuadre fijo para el de 12 oz (16,6 cm): los cuatro a la misma escala */
-    R3.dist = Math.max(.13 / Math.tan(hf / 2), .095 / Math.tan(vf / 2)); R3.cam.updateProjectionMatrix();
+    R3.dist = Math.max(.13 / Math.tan(hf / 2), .092 / Math.tan(vf / 2)); R3.cam.updateProjectionMatrix();
   }
   function repDraw(p){
     if(!R3 || !rStage || !rStage.isConnected) return;
@@ -8577,6 +8584,20 @@ html body :is(.ix-hoy b, .brand small, .pf-b small, .rel-lab, .fm-lab, .pm-lab, 
     var k = .45 + .55 * u; R3.shadow.scale.set(z.d * 1.25 * k, z.d * 1.25 * k, 1);
     R3.cam.position.set(0, Math.sin(.6), Math.cos(.6)).multiplyScalar(R3.dist); R3.cam.lookAt(0, .016, 0);
     R3.r.render(R3.sc, R3.cam);
+    repCotas(z, u);
+  }
+  function repCotas(z, u){
+    var sv = rStage.querySelector("svg.rep-cotas"), m = REP_MED[rKey]; if(!m) return;
+    if(!sv){ sv = document.createElementNS("http://www.w3.org/2000/svg", "svg"); sv.setAttribute("class", "rep-cotas"); sv.setAttribute("aria-hidden", "true"); rStage.appendChild(sv); }
+    var w = rStage.clientWidth, h = rStage.clientHeight, cam = R3.cam, v = new THREE.Vector3();
+    var P = function(x, y, zz){ v.set(x, y, zz).project(cam); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; };
+    var r = z.d / 2, g = r + .004, a = P(-r, 0, g), b = P(r, 0, g), c0 = P(g, 0, 0), c1 = P(g, z.h, 0), f = function(n){ return n.toFixed(1); };
+    /* diámetro: línea delante del repostero, sobre el mostrador; alto: línea vertical a la derecha */
+    sv.setAttribute("viewBox", "0 0 " + w + " " + h); sv.style.opacity = u < 1 ? 0 : 1;
+    sv.innerHTML = '<path d="M' + f(a[0]) + " " + f(a[1]) + "L" + f(b[0]) + " " + f(b[1]) + "M" + f(a[0]) + " " + f(a[1] - 6) + "v12M" + f(b[0]) + " " + f(b[1] - 6) + "v12" +
+      "M" + f(c0[0]) + " " + f(c0[1]) + "L" + f(c1[0]) + " " + f(c1[1]) + "M" + f(c0[0] - 6) + " " + f(c0[1]) + "h12M" + f(c1[0] - 6) + " " + f(c1[1]) + 'h12"/>' +
+      '<text x="' + f((a[0] + b[0]) / 2) + '" y="' + f((a[1] + b[1]) / 2 + 22) + '" text-anchor="middle">Ø ' + m[0] + ' cm</text>' +
+      '<text x="' + f(c0[0] + 12) + '" y="' + f((c0[1] + c1[1]) / 2 + 5) + '">' + m[1] + ' cm</text>';
   }
   function repPlay(){
     cancelAnimationFrame(rRaf);
