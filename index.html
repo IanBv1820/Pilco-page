@@ -1659,9 +1659,10 @@ html.night .ix-v-side{background:#2C323B}
     <!-- v200 (Ian): Inicio «Vitrina», con fotos hechas solo para el Inicio. Respaldo del inicio anterior: respaldo/index-antes-de-vitrina.html -->
     <!-- v216 (Ian, 14 nov 2026): portada con la estética de su repo Pilco-page (crema, título gigante). 22 nov 2026: Ian pidió productos menos vectoriales y animados (fotos reales que flotan) -->
     <section class="ix ix-hero ix-hero-pp" aria-labelledby="ix-h1">
-      <p class="ix-hoy"><span class="ix-open" id="hc-st"><i aria-hidden="true"></i><span><b>Hoy</b> <span id="hc-st-t">Abierto hasta 18:00</span></span></span></p>
       <div class="ix-wrap ix-pp-grid">
         <div class="ix-hero-text">
+          <!-- 20 dic 2026 (Ian): la tarjeta del horario va arriba a la izquierda, encima de «Pilco&Pilco Negocios Unidos · Quito» -->
+          <p class="ix-hoy"><span class="ix-open" id="hc-st"><i aria-hidden="true"></i><span><b>Hoy</b> <span id="hc-st-t">Abierto hasta 18:00</span></span></span></p>
           <p class="ix-eyebrow">Pilco&amp;Pilco Negocios Unidos · Quito</p>
           <h1 id="ix-h1">P&amp;P<br> <em>desechables</em></h1>
           <div class="ix-ctas">
@@ -8868,6 +8869,19 @@ html.night .nv-chica .nv-cable{stroke:#5A6270}
 html.navidad .ix-hero-pp .ix-hoy{top:48px}
 @media (min-width:861px){html.navidad .ix-hero-pp .ix-pp-badge{top:3%}}
 @media (max-width:860px){.nv-luces{height:44px}html.navidad .ix-hero-pp .ix-hoy{top:44px}html.navidad .ix-hero-pp .ix-pp-grid{padding-top:96px}}
+/* 20 dic 2026 (Ian, con su captura): la tarjeta «Hoy · Abierto/Cerrado» pasa de arriba a la derecha a arriba a la izquierda,
+   encima de «Pilco&Pilco Negocios Unidos · Quito», alineada con el texto */
+.ix-hero-pp .ix-hoy,html.navidad .ix-hero-pp .ix-hoy{position:static;top:auto;right:auto;margin:0 0 22px;width:max-content;max-width:100%}
+@media (max-width:860px){
+  .ix-hero-pp .ix-hoy,html.navidad .ix-hero-pp .ix-hoy{grid-row:1;grid-column:1;justify-self:start;margin:0 0 14px}
+  .ix-hero-pp .ix-eyebrow{grid-row:2}
+  .ix-hero-pp h1{grid-row:3}
+  .ix-hero-pp .ix-pp-art{grid-row:4}
+  .ix-hero-pp .ix-ctas{grid-row:5}
+  /* la tarjeta ya no flota arriba a la derecha: menos espacio arriba */
+  .ix-pp-grid{padding-top:36px}
+  html.navidad .ix-hero-pp .ix-pp-grid{padding-top:68px}
+}
 </style>
 <script>
 var PP_NAVIDAD = "auto"; /* "auto" = del 1 dic al 6 ene · "si" = siempre · "no" = apagada */
