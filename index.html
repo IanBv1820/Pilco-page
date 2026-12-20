@@ -5814,13 +5814,14 @@ html.night .ix-v-side{background:#2C323B}
     if(c.flat || fo) item = '<image href="' + (fo ? fo.img : c.img) + '" x="' + srN(X) + '" y="' + srN(F - c.cm) + '" width="' + srN(pw) + '" height="' + c.cm + '" preserveAspectRatio="none"/>';
     else item = '<g transform="translate(' + srN(X) + ' ' + srN(F) + ') rotate(-90)"><image href="img/palos/' + k + '.webp" x="0" y="0" width="' + c.cm + '" height="' + srN(pw) + '" preserveAspectRatio="none"/></g>';
     var side;
-    if(emp) side = '<g filter="url(#sr-sh)"><image href="' + emp.img + '" x="0" y="' + srN(F - eh) + '" width="' + srN(ew) + '" height="' + srN(eh) + '" preserveAspectRatio="xMidYMax meet"/></g>';
+    if(emp) side = '<g filter="url(#pl-sh)"><image href="' + emp.img + '" x="0" y="' + srN(F - eh) + '" width="' + srN(ew) + '" height="' + srN(eh) + '" preserveAspectRatio="xMidYMax meet"/></g>';
     else side = '<g class="pl-ph"><rect x="0" y="' + srN(F - eh) + '" width="' + srN(ew) + '" height="' + srN(eh) + '" rx=".4"/><text transform="translate(' + srN(ew / 2 + .35) + ' ' + srN(F - eh / 2) + ') rotate(-90)">Foto del empaque</text></g>';
+    /* Ian (20 dic): en el celular (Safari) el palo suelto no salía: la sombra (filtro) de un palo tan fino lo borraba; ahora los palos finos van sin filtro, con una sombra simple */
     var W = RX + 3.4, H = top + 1.6;
     return '<svg class="sr-svg pl-svg" viewBox="-1.2 -1.4 ' + srN(W + 1.2) + ' ' + srN(H + 1.6) + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="--u:' + srN(top / 42) + '"><defs>'
-      + '<filter id="sr-sh" x="-60%" y="-5%" width="260%" height="110%"><feDropShadow dx=".06" dy=".05" stdDeviation=".05" flood-color="#2A2018" flood-opacity=".32"/><feDropShadow dx=".2" dy=".12" stdDeviation=".18" flood-color="#2A2018" flood-opacity=".12"/></filter>'
+      + '<filter id="pl-sh" filterUnits="userSpaceOnUse" x="-1.2" y="-1.4" width="' + srN(W + 1.2) + '" height="' + srN(H + 1.6) + '"><feDropShadow dx=".06" dy=".05" stdDeviation=".05" flood-color="#2A2018" flood-opacity=".32"/><feDropShadow dx=".2" dy=".12" stdDeviation=".18" flood-color="#2A2018" flood-opacity=".12"/></filter>'
       + '</defs>'
-      + side + '<g filter="url(#sr-sh)">' + item + '</g>'
+      + side + (pw < 1.5 ? '<rect x="' + srN(X + .08) + '" y="' + srN(F - c.cm + .3) + '" width="' + srN(pw) + '" height="' + srN(c.cm - .25) + '" rx="' + srN(pw / 2) + '" fill="#2A2018" opacity=".16"/>' + item : '<g filter="url(#pl-sh)">' + item + '</g>')
       + '<g class="sr-rule" transform="translate(' + srN(RX) + ' 0)"><line class="base" x1="0" y1="' + srN(F - top) + '" x2="0" y2="' + srN(F) + '"/>' + ticks + nums + '<text class="u" x="1.5" y="' + srN(F - top - .7) + '" style="text-anchor:start">cm</text></g></svg>';
   }
   function plName(e){ return e.cfg.name || "Palo de pincho " + e.cfg.cm + " cm"; }
