@@ -4851,7 +4851,8 @@ html.night .ix-v-side{background:#2C323B}
     var r = ctRow(it), pres = (r && r.pres) || (it.rows[0] && it.rows[0].pres) || it.p.pres || "";
     $("ct-nm").textContent = (cfg.word + " " + ctLab(it).toLowerCase()).trim();
     $("ct-ml").textContent = pres;
-    $("ct-uso").textContent = [cfg.uso, cfg.txt[ctv.k] || "", cols.length === 1 ? "Color " + cols[0].toLowerCase() + "." : ""].filter(Boolean).join(" ");
+    $("ct-uso").hidden = !!cfg.rep; /* reposteros (Ian, 20 dic): sin descripción; las medidas van en las cotas del mostrador */
+    $("ct-uso").textContent = cfg.rep ? "" : [cfg.uso, cfg.txt[ctv.k] || "", cols.length === 1 ? "Color " + cols[0].toLowerCase() + "." : ""].filter(Boolean).join(" ");
     $("ct-badge").innerHTML = "<b>" + esc(ctLab(it) || cfg.word) + "</b>" + (cols.length > 1 ? " · " + esc(ctv.c.toLowerCase()) : "") + (pres ? " · " + esc(pres.replace(/^Paquete x/i, "paquete de ")) : "");
     Array.prototype.forEach.call(document.querySelectorAll("#ct-tipos [data-ctt]"), function(b){ b.setAttribute("aria-pressed", String(b.dataset.ctt === ctv.k)); });
     $("ct-colbox").hidden = cols.length < 2;
