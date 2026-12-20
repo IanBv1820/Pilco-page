@@ -2019,6 +2019,7 @@ html.night .ix-v-side{background:#2C323B}
     {name:"Botellas", hint:"Botellas plásticas de 250 a 1000 ml"},
     {name:"Sorbetes", hint:"Sorbetes, sorbetones y removedores"},
     {name:"Palos y paletas", hint:"De madera y bambú: pinchos y paletas de helado"},
+    {name:"Film", hint:"Film plástico para envolver alimentos, de 30 m a industrial"},
     {name:"Más productos", hint:"Pide lo que no encuentres"}
   ];
   /* CATALOGO-INICIO — generado desde el Cargador de productos. No editar a mano: se reemplaza al sincronizar. */
@@ -3184,6 +3185,7 @@ html.night .ix-v-side{background:#2C323B}
     if(/contenedor/.test(n)) return "img/linea-cont-pop.webp";
     if(/sorbet/.test(n)) return "img/linea-sorbetes-v5.webp";
     if(p.cat === CAT_PALOS) return palosImg(it);
+    if(p.cat === "Film") return "img/film/emp-30.webp";
     if(/tapa/.test(n)) return "img/linea-tapas.webp";
     if(p.cat === "Cubiertos") return "img/linea-cub-blanco.webp";
     return "";
@@ -3202,6 +3204,7 @@ html.night .ix-v-side{background:#2C323B}
     return "img/palos/" + k + ".webp";
   }
   function cardArt(it){
+    if(it.p.cat === "Film") return '<img class="foto" src="img/film/emp-30.webp" alt="Film plástico" loading="lazy" decoding="async">';
     if(it.p.cat === CAT_PALOS) return '<img class="foto" src="'+palosImg(it)+'" alt="'+esc("Palos de pincho " + (it.m || ""))+'" loading="lazy" decoding="async">';
     if(String(query || "").trim()){ var fd = fotoDe(it); if(fd) return '<img class="foto" src="'+fd+'" alt="'+esc((it.p.name || "") + " " + (it.label || it.m || ""))+'" loading="lazy" decoding="async">'; }
     if(SUBNAV[it.p.cat] === aseoGroup){ var si = subImg(aseoGroup(it)[0]); if(si) return si; }
@@ -5891,6 +5894,104 @@ html.night .ix-v-side{background:#2C323B}
     plSync(true);
     return true;
   }
+  /* Rollos film (Ian, 20 dic 2026): como «Palos y paletas»: el empaque a la izquierda y el rollo suelto a la derecha junto a la regla, a la misma escala.
+     Fotos de Ian sin fondo (img/film/emp-*.webp, rollo-30.webp); el de 100 m es el mismo rollo con el film más grueso (5,5 cm, medido en la foto del empaque).
+     Medidas en cm sacadas de las fotos: el film mide 30 cm de ancho. El industrial (1400) todavía no tiene fotos: sale un recuadro a su medida. */
+  var FM_CFG = [
+    {tf: "30 metros", short: "30 m", name: "Film plástico 30 m", use: "Rollo de 30 m × 30 cm, extra fuerte. Para tapar platos y envolver frutas, sánduches y sobras.", med: "30 m de largo · 30 cm de ancho", emp: {img: "img/film/emp-30.webp", w: 5.78, h: 33.77}, roll: {img: "img/film/rollo-30.webp", w: 4.19, h: 31.56}},
+    {tf: "100 metros", short: "100 m", name: "Film plástico 100 m", use: "Rollo de 100 m × 30 cm, extra fuerte. Rinde más: para cocinas, restaurantes y negocios.", med: "100 m de largo · 30 cm de ancho", emp: {img: "img/film/emp-100.webp", w: 7, h: 33.37}, roll: {img: "img/film/rollo-100.webp", w: 5.46, h: 31.56}},
+    {tf: "1400", short: "Industrial", name: "Film industrial", use: "Rollo grande para cocinas comerciales, carnicerías y bodegas. Elige el ancho del rollo.", med: "Rollo 1400", ind: true}
+  ];
+  var CAT_FILM = "Film";
+  var fm = {sel: 0, w: "", q: 1, list: null, x0: null, swiped: false};
+  function fmList(){
+    var its = ITEMS.filter(function(it){ return it.p.cat === CAT_FILM && it.rows; }), L = [], used = [];
+    FM_CFG.forEach(function(c){ its.forEach(function(it){ var R = it.rows.filter(function(r){ return !r.out && (r.tf || "") === c.tf; }); if(R.length){ L.push({cfg: c, it: it, rows: R}); if(used.indexOf(it) < 0) used.push(it); } }); });
+    return {L: L, rest: its.filter(function(x){ return used.indexOf(x) < 0; })};
+  }
+  function fmWs(e){ var W = []; e.rows.forEach(function(r){ if(r.c && W.indexOf(r.c) < 0) W.push(r.c); }); return W; }
+  function fmW(e){ var W = fmWs(e); return W.indexOf(fm.w) >= 0 ? fm.w : W[0] || ""; }
+  function fmRow(e){ var w = fmW(e); return e.rows.filter(function(r){ return !w || r.c === w; })[0]; }
+  function fmInch(w){ var x = parseFloat(String(w).replace(",", ".")); return x ? x * 2.54 : 30; }
+  function fmSceneSVG(e){
+    var c = e.cfg, emp = c.emp, roll = c.roll;
+    var rh = roll ? roll.h : fmInch(fmW(e)) + 1.5, rw = roll ? roll.w : 10; /* industrial sin foto: rollo de ~10 cm de diámetro */
+    var eh = emp ? emp.h : rh, ew = emp ? emp.w : 0;
+    var top = Math.ceil(Math.max(rh, eh) + 1), F = top + .6, gap = emp ? Math.max(1.6, top * .07) : 0;
+    var X = ew + gap, RX = X + rw + .9, ticks = "", nums = "";
+    for(var v = 0; v <= top; v++){ var y = F - v, big = v % 5 === 0; ticks += '<line x1="0" y1="' + srN(y) + '" x2="' + srN(big ? 1.05 : .7) + '" y2="' + srN(y) + '"' + (big ? ' class="b"' : '') + '/>'; if(v % 5 === 0) nums += '<text x="1.5" y="' + srN(y + .28) + '" style="text-anchor:start">' + v + '</text>'; }
+    var side = emp ? '<g filter="url(#fm-sh)"><image href="' + emp.img + '" x="0" y="' + srN(F - eh) + '" width="' + srN(ew) + '" height="' + srN(eh) + '" preserveAspectRatio="xMidYMax meet"/></g>' : '';
+    var item = roll ? '<g filter="url(#fm-sh)"><image href="' + roll.img + '" x="' + srN(X) + '" y="' + srN(F - rh) + '" width="' + srN(rw) + '" height="' + srN(rh) + '" preserveAspectRatio="none"/></g>'
+      : '<g class="pl-ph"><rect x="' + srN(X) + '" y="' + srN(F - rh) + '" width="' + srN(rw) + '" height="' + srN(rh) + '" rx=".6"/><text transform="translate(' + srN(X + rw / 2 + .35) + ' ' + srN(F - rh / 2) + ') rotate(-90)">Foto del rollo</text></g>';
+    var W = RX + 3.4, H = top + 1.6;
+    return '<svg class="sr-svg pl-svg" viewBox="-1.2 -1.4 ' + srN(W + 1.2) + ' ' + srN(H + 1.6) + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true" style="--u:' + srN(top / 42) + '"><defs>'
+      + '<filter id="fm-sh" filterUnits="userSpaceOnUse" x="-1.2" y="-1.4" width="' + srN(W + 1.2) + '" height="' + srN(H + 1.6) + '"><feDropShadow dx=".08" dy=".06" stdDeviation=".07" flood-color="#2A2018" flood-opacity=".3"/><feDropShadow dx=".3" dy=".18" stdDeviation=".3" flood-color="#2A2018" flood-opacity=".12"/></filter>'
+      + '</defs>' + side + item
+      + '<g class="sr-rule" transform="translate(' + srN(RX) + ' 0)"><line class="base" x1="0" y1="' + srN(F - top) + '" x2="0" y2="' + srN(F) + '"/>' + ticks + nums + '<text class="u" x="1.5" y="' + srN(F - top - .7) + '" style="text-anchor:start">cm</text></g></svg>';
+  }
+  function fmSync(first){
+    var L = fm.list, e = L && L[fm.sel], sec = document.querySelector(".fmm"); if(!e || !sec) return;
+    sec.querySelectorAll(".cb-m").forEach(function(b, i){ b.setAttribute("aria-pressed", i === fm.sel); });
+    var W = fmWs(e), w = fmW(e), row = fmRow(e);
+    $("fm-stage").innerHTML = fmSceneSVG(e) + '<p class="cb-name" aria-hidden="true">' + esc(e.cfg.name) + '</p>';
+    $("fm-t").textContent = e.cfg.name;
+    $("fm-use").textContent = e.cfg.use;
+    $("fm-med").textContent = e.cfg.ind ? e.cfg.med + " · " + String(w).replace('"', " pulgadas") + " de ancho (" + Math.round(fmInch(w)) + " cm)" : e.cfg.med;
+    $("fm-wbox").hidden = W.length < 2;
+    $("fm-ws").innerHTML = W.map(function(v){ return '<button type="button" role="radio" data-fmw="' + esc(v) + '" aria-checked="' + (v === w) + '">' + esc(v) + '</button>'; }).join("");
+    $("fm-wn").textContent = w;
+    $("fm-stage").setAttribute("aria-label", e.cfg.name + (e.cfg.emp ? ", el rollo suelto junto a su empaque, a la misma escala." : "."));
+    pmCount($("fm-pr"), row && typeof row.p === "number" ? row.p : null, first);
+  }
+  function fmGo(i){ if(!fm.list || i < 0 || i >= fm.list.length || i === fm.sel) return; fm.sel = i; fmSync(); }
+  function fmAdd(btn){
+    var e = fm.list[fm.sel], it = e.it, row = fmRow(e); if(!row) return;
+    var R = it.rows.filter(function(r){ return !r.out; }), sel = {};
+    ["tf", "va", "c", "pres"].forEach(function(k){ if(valsOf(R, k).length > 1 && row[k]) sel[k] = row[k]; });
+    var g = findGroup(it.key), key = JSON.stringify(sel);
+    var ln = g && g.lines.filter(function(l){ return !l.qtys && !l.bk && l.unit === it.units[0] && JSON.stringify(l.sel || {}) === key; })[0];
+    if(ln) ln.qty = Math.min(9999, (ln.qty || 0) + fm.q);
+    else { var nl = newLine0(it); nl.sel = sel; nl.qty = fm.q; if(g) g.lines.push(nl); else cart.push({key: it.key, lines: [nl]}); }
+    save(); renderCart(); flyToCart(btn);
+    toast("Agregado: " + fm.q + " " + (fm.q === 1 ? "rollo" : "rollos") + " · " + e.cfg.name.toLowerCase() + (e.cfg.ind ? " de " + fmW(e) : "") + ".");
+  }
+  function fmClick(ev){
+    var b = ev.target.closest("[data-fm]");
+    if(b){ if(fm.swiped){ fm.swiped = false; return; } fmGo(+b.dataset.fm); return; }
+    b = ev.target.closest("[data-fmw]"); if(b){ fm.w = b.dataset.fmw; fmSync(); return; }
+    b = ev.target.closest("[data-fmq]"); if(b){ var x = $("fm-q"); fm.q = Math.max(1, Math.min(9999, (parseInt(x.value, 10) || 1) + (+b.dataset.fmq))); x.value = fm.q; return; }
+    if(ev.target.closest("#fm-add")) fmAdd(ev.target.closest("#fm-add"));
+  }
+  function renderFilm(){
+    var D = fmList(); if(!D.L.length) return false;
+    fm.list = D.L; if(fm.sel >= D.L.length) fm.sel = 0;
+    $("cat-count").textContent = D.L.length + " productos" + (CATALOGO_FECHA ? " · precios actualizados al " + CATALOGO_FECHA : "");
+    $("cat-empty").hidden = true;
+    $("cat-grid").innerHTML = '<section class="pgroup srm plm fmm">' + LINES_BTN
+      + '<div class="pg-head"><h3>Film plástico.</h3><p>Para envolver alimentos. Cada rollo junto a su empaque, a la misma escala.</p></div>'
+      + '<div class="cb-grid"><div class="cb-left"><div class="cb-view">'
+      + '<div class="cb-stage sr-stage pl-stage" id="fm-stage" tabindex="0" role="img"></div>'
+      + '<div class="cb-models" role="group" aria-label="Rollo">' + D.L.map(function(x, i){ return '<button type="button" class="cb-m" data-fm="' + i + '" aria-pressed="false">' + esc(x.cfg.short) + '</button>'; }).join("") + '</div>'
+      + '</div></div>'
+      + '<div class="cb-panel"><p class="cb-kick">Film plástico</p><h3 class="cb-t" id="fm-t" aria-live="polite"></h3><p class="cb-use" id="fm-use"></p>'
+      + '<p class="cb-spec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M7 3v18M17 3v18M7 7h3M7 11h2M7 15h3M7 19h2"/></svg><span><b id="fm-med"></b></span></p>'
+      + '<div class="cb-opt" id="fm-wbox"><p class="cb-lab">Ancho: <b id="fm-wn"></b></p><div class="pl-mats" id="fm-ws" role="radiogroup" aria-label="Ancho"></div></div>'
+      + '<div class="cb-price"><b id="fm-pr"></b><span>· rollo</span></div>'
+      + '<div class="cb-qty"><span>Cantidad de rollos</span><div class="cq" role="group" aria-label="Cantidad"><button type="button" data-fmq="-1" aria-label="Menos">−</button><input class="qin" id="fm-q" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" value="' + fm.q + '" aria-label="Cantidad de rollos"><button type="button" data-fmq="1" aria-label="Más">+</button></div></div>'
+      + '<button type="button" class="btn btn-primary cb-add" id="fm-add">' + CART_SVG + 'Agregar al carrito</button>'
+      + '<p class="cb-foot">Precios referenciales, sujetos a cambios.</p></div></div>'
+      + (D.rest.length ? '<div class="pg-head" style="margin-top:28px"><h3>Otros</h3></div><div class="grid mini">' + D.rest.map(cardHTML).join("") + '</div>' : '')
+      + '</section>';
+    var sec = $("cat-grid").querySelector(".fmm"), st = $("fm-stage");
+    sec.addEventListener("click", fmClick);
+    $("fm-q").addEventListener("change", function(){ fm.q = Math.max(1, Math.min(9999, parseInt(this.value, 10) || 1)); this.value = fm.q; });
+    $("fm-q").addEventListener("keydown", function(ev){ if(ev.key === "Enter") this.blur(); });
+    st.addEventListener("keydown", function(ev){ if(ev.key === "ArrowRight"){ ev.preventDefault(); fmGo(fm.sel + 1); } else if(ev.key === "ArrowLeft"){ ev.preventDefault(); fmGo(fm.sel - 1); } });
+    st.addEventListener("pointerdown", function(ev){ fm.x0 = ev.clientX; });
+    st.addEventListener("pointerup", function(ev){ if(fm.x0 === null) return; var dx = ev.clientX - fm.x0; fm.x0 = null; if(Math.abs(dx) > 40){ fm.swiped = true; fmGo(fm.sel + (dx < 0 ? 1 : -1)); } });
+    fmSync(true);
+    return true;
+  }
   function cubGo(i){ if(!cub.list || i < 0 || i >= cub.list.length || i === cub.sel) return; cub.sel = i; cubSync(); }
   function cubClick(ev){
     var b = ev.target.closest("[data-cb]");
@@ -5961,7 +6062,8 @@ html.night .ix-v-side{background:#2C323B}
     {cat: "Sorbetes", img: "img/linea-sorbetes-v5.webp"},
     {cat: "Aluminio", tipos: [["Papel aluminio", {grupo: "Papel aluminio"}], ["Envases", {grupo: "Envases"}], ["Tapas de cartón", {grupo: "Tapas de cartón"}]]},
     {cat: "Botellas"},
-    {cat: "Palos y paletas", img: "img/palos/mixto.webp"}
+    {cat: "Palos y paletas", img: "img/palos/mixto.webp"},
+    {cat: "Film", img: "img/film/rollo-30.webp"}
   ];
   function cxHref(cat, q){ var p = new URLSearchParams(); p.set("cat", cat); Object.keys(q || {}).forEach(function(k){ p.set(k, q[k]); }); return "#catalogo?" + p.toString(); }
   function cxVivo(q){ var id = q && (q.sub || (q.fl === "grupo" && q.fp)); return !id || !!BY_ID[id]; }
@@ -6022,6 +6124,7 @@ html.night .ix-v-side{background:#2C323B}
     if(catFilter === "Cubiertos" && !q && renderCubiertos()) return; /* v173 */
     if(catFilter === "Sorbetes" && !q && renderSorbetes()) return; /* v184 */
     if(catFilter === CAT_PALOS && !q && renderPalos()) return; /* 19 dic 2026 */
+    if(catFilter === CAT_FILM && !q && renderFilm()) return; /* rollos film, 20 dic 2026 */
     if(catFilter === "Botellas" && !q && renderBotellas()) return; /* Ian (16 nov 2026): una botella a la vez, fotos de Blender */
     var nivel = NIVEL[catFilter] && !q;
     if(nivel && !subSel){
