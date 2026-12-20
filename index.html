@@ -5900,7 +5900,9 @@ html.night .ix-v-side{background:#2C323B}
   var FM_CFG = [
     {tf: "30 metros", short: "30 m", name: "Film plástico 30 m", use: "Rollo de 30 m × 30 cm, extra fuerte. Para tapar platos y envolver frutas, sánduches y sobras.", med: "30 m de largo · 30 cm de ancho", emp: {img: "img/film/emp-30.webp", w: 5.78, h: 33.77}, roll: {img: "img/film/rollo-30.webp", w: 4.19, h: 31.56}},
     {tf: "100 metros", short: "100 m", name: "Film plástico 100 m", use: "Rollo de 100 m × 30 cm, extra fuerte. Rinde más: para cocinas, restaurantes y negocios.", med: "100 m de largo · 30 cm de ancho", emp: {img: "img/film/emp-100.webp", w: 7, h: 33.37}, roll: {img: "img/film/rollo-100.webp", w: 5.46, h: 31.56}},
-    {tf: "1400", short: "Industrial", name: "Film industrial", use: "Rollo grande para cocinas comerciales, carnicerías y bodegas. Elige el ancho del rollo.", med: "Rollo 1400", ind: true}
+    {tf: "1400", short: "Industrial", name: "Film industrial Darnel Wrap", use: "Rollo grande en caja, para cocinas comerciales, carnicerías y bodegas. Elige el ancho del rollo.", med: "Rollo 1400", ind: true,
+      /* fotos de Ian (caja y rollo), estiradas al ancho de cada rollo; diámetro estimado 12 cm */
+      byW: {12: {emp: {img: "img/film/ind-caja-12.webp", w: 17.38, h: 34.27}, roll: {img: "img/film/ind-rollo-12.webp", w: 12, h: 30.46}}, 15: {emp: {img: "img/film/ind-caja-15.webp", w: 17.38, h: 41.92}, roll: {img: "img/film/ind-rollo-15.webp", w: 12, h: 38.12}}, 18: {emp: {img: "img/film/ind-caja-18.webp", w: 17.38, h: 49.54}, roll: {img: "img/film/ind-rollo-18.webp", w: 12, h: 45.73}}}}
   ];
   var CAT_FILM = "Film";
   var fm = {sel: 0, w: "", q: 1, list: null, x0: null, swiped: false};
@@ -5914,7 +5916,7 @@ html.night .ix-v-side{background:#2C323B}
   function fmRow(e){ var w = fmW(e); return e.rows.filter(function(r){ return !w || r.c === w; })[0]; }
   function fmInch(w){ var x = parseFloat(String(w).replace(",", ".")); return x ? x * 2.54 : 30; }
   function fmSceneSVG(e){
-    var c = e.cfg, emp = c.emp, roll = c.roll;
+    var c = e.cfg, bw = c.byW && c.byW[parseInt(fmW(e), 10)], emp = bw ? bw.emp : c.emp, roll = bw ? bw.roll : c.roll;
     var rh = roll ? roll.h : fmInch(fmW(e)) + 1.5, rw = roll ? roll.w : 10; /* industrial sin foto: rollo de ~10 cm de diámetro */
     var eh = emp ? emp.h : rh, ew = emp ? emp.w : 0;
     var top = Math.ceil(Math.max(rh, eh) + 1), F = top + .6, gap = emp ? Math.max(1.6, top * .07) : 0;
@@ -5940,7 +5942,7 @@ html.night .ix-v-side{background:#2C323B}
     $("fm-wbox").hidden = W.length < 2;
     $("fm-ws").innerHTML = W.map(function(v){ return '<button type="button" role="radio" data-fmw="' + esc(v) + '" aria-checked="' + (v === w) + '">' + esc(v) + '</button>'; }).join("");
     $("fm-wn").textContent = w;
-    $("fm-stage").setAttribute("aria-label", e.cfg.name + (e.cfg.emp ? ", el rollo suelto junto a su empaque, a la misma escala." : "."));
+    $("fm-stage").setAttribute("aria-label", e.cfg.name + (e.cfg.emp || e.cfg.byW ? ", el rollo suelto junto a su empaque, a la misma escala." : "."));
     pmCount($("fm-pr"), row && typeof row.p === "number" ? row.p : null, first);
   }
   function fmGo(i){ if(!fm.list || i < 0 || i >= fm.list.length || i === fm.sel) return; fm.sel = i; fmSync(); }
