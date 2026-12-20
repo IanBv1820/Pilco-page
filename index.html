@@ -2267,7 +2267,7 @@ html.night .ix-v-side{background:#2C323B}
     if(v === "main-content") return;
     if(v === "catalogo"){
       catFilter = CATS.some(function(c){ return c.name === p.get("cat"); }) ? p.get("cat") : "";
-      query = (p.get("q") || "").slice(0,200); subSel = p.get("sub") || ""; sgrp = p.get("grupo") || ""; ssup = p.get("tipo") || "";
+      verSel = (p.get("ver") || "").slice(0,60); query = (p.get("q") || "").slice(0,200); subSel = p.get("sub") || ""; sgrp = p.get("grupo") || ""; ssup = p.get("tipo") || "";
       fnav = {lvl:p.get("fl") || "root",pid:p.get("fp") || ""}; fmode = p.get("fm") === "medida" ? "medida" : "libra"; flb = parseInt(p.get("lb"),10); if(!Number.isFinite(flb)) flb = -1;
       $("cat-search").value = query; renderChips();
     }
@@ -2709,7 +2709,7 @@ html.night .ix-v-side{background:#2C323B}
   })();
 
   /* ---------- catálogo: una tarjeta por medida ---------- */
-  var catFilter = "", query = "";
+  var catFilter = "", query = "", verSel = ""; /* verSel: botón de una tarjeta del catálogo completo (?ver=…) que abre la línea en ese modelo */
   var subSel = "";
   /* fundas: inicio → plástico → tipo (por libra / por medida) */
   var fnav = {lvl: "root", pid: ""}, fmode = "libra", flb = -1, fsel = {};
@@ -4921,6 +4921,7 @@ html.night .ix-v-side{background:#2C323B}
   function renderBotellas(){
     var I = btItems(), mls = Object.keys(I).map(Number).sort(function(a, b){ return a - b; }); if(!mls.length) return false;
     if(!I[btv.ml]) btv.ml = I[500] ? 500 : mls[0];
+    var vi = verIdx(mls, function(x){ return x + " ml"; }); if(vi >= 0) btv.ml = mls[vi];
     btv.I = I; btv.mls = mls; btv.q = 1; btv.bk = false; btv.bko = {n: 1, s: 0};
     if(window.ctMount) window.ctMount(null);
     $("cat-empty").hidden = true;
@@ -5605,6 +5606,7 @@ html.night .ix-v-side{background:#2C323B}
   function renderCubiertos(){
     var D = cubList(); if(!D.L.length) return false;
     cub.list = D.L; if(cub.sel >= D.L.length) cub.sel = 0;
+    var vi = verIdx(D.L, function(x){ return x.cfg.short; }); if(vi >= 0) cub.sel = vi;
     $("cat-count").textContent = D.L.length + " modelos" + (CATALOGO_FECHA ? " · precios actualizados al " + CATALOGO_FECHA : "");
     $("cat-empty").hidden = true;
     $("cat-grid").innerHTML = '<section class="pgroup cbm">' + LINES_BTN
@@ -5752,6 +5754,7 @@ html.night .ix-v-side{background:#2C323B}
   function renderSorbetes(){
     var D = srList(); if(D.L.length < 2) return false;
     sr.list = D.L; if(sr.sel >= D.L.length) sr.sel = 0;
+    var vi = verIdx(D.L, function(x){ return x.cfg.short; }); if(vi >= 0) sr.sel = vi;
     $("cat-count").textContent = D.L.length + " modelos" + (CATALOGO_FECHA ? " · precios actualizados al " + CATALOGO_FECHA : "");
     $("cat-empty").hidden = true;
     $("cat-grid").innerHTML = '<section class="pgroup srm">' + LINES_BTN
@@ -5867,6 +5870,7 @@ html.night .ix-v-side{background:#2C323B}
   function renderPalos(){
     var D = plList(); if(D.L.length < 2) return false;
     pl.list = D.L; if(pl.sel >= D.L.length) pl.sel = 0;
+    var vi = verIdx(D.L, function(x){ return x.cfg.short; }); if(vi >= 0) pl.sel = vi;
     $("cat-count").textContent = D.L.length + " productos" + (CATALOGO_FECHA ? " · precios actualizados al " + CATALOGO_FECHA : "");
     $("cat-empty").hidden = true;
     $("cat-grid").innerHTML = '<section class="pgroup srm plm">' + LINES_BTN
@@ -5967,6 +5971,7 @@ html.night .ix-v-side{background:#2C323B}
   function renderFilm(){
     var D = fmList(); if(!D.L.length) return false;
     fm.list = D.L; if(fm.sel >= D.L.length) fm.sel = 0;
+    var vi = verIdx(D.L, function(x){ return x.cfg.short; }); if(vi >= 0) fm.sel = vi;
     $("cat-count").textContent = D.L.length + " productos" + (CATALOGO_FECHA ? " · precios actualizados al " + CATALOGO_FECHA : "");
     $("cat-empty").hidden = true;
     $("cat-grid").innerHTML = '<section class="pgroup srm plm fmm">' + LINES_BTN
@@ -6058,15 +6063,16 @@ html.night .ix-v-side{background:#2C323B}
     {cat: "Vasos", img: "img/linea-vasos-pop2.webp", tipos: [["Plástico", {sub: "vasos-plastico"}], ["Térmicos", {sub: "vasos-termicas"}], ["PET", {sub: "vasos-plastico-pet"}]]},
     {cat: "Tarrinas", img: "img/linea-tarrinas-pop.webp", tipos: [["Plásticas", {sub: "tarrinas-plasticas"}], ["Térmicas", {sub: "tarrinas-termicas"}], ["PET", {sub: "zlgf58qk8k4blgb96as1"}]]},
     {cat: "Platos y portacomidas", img: "img/linea-cont-pop.webp", tipos: [["Platos", {tipo: "Platos"}], ["Portacomidas", {tipo: "Portacomidas"}], ["Repostería", {tipo: "Repostería"}]]},
-    {cat: "Cubiertos", img: "img/home-cubiertos5.webp"},
+    {cat: "Cubiertos", img: "img/home-cubiertos5.webp", tipos: [["Cucharita", {ver: "Cucharita"}], ["Tenedor", {ver: "Tenedor"}], ["Cuchara tenedor", {ver: "Cuchara tenedor"}], ["Sopera", {ver: "Sopera"}], ["Cuchillo", {ver: "Cuchillo"}]]},
     {cat: "Aseo e higiene", img: "img/linea-aseo-v6.webp", tipos: [["Papel", {grupo: "Papel"}], ["Limpieza", {grupo: "Limpieza"}], ["Fundas de basura", {grupo: "Fundas de basura"}]]},
-    {cat: "Tapas", img: "img/linea-tapas.webp"},
-    {cat: "Sorbetes", img: "img/linea-sorbetes-v5.webp"},
+    {cat: "Tapas", img: "img/linea-tapas.webp", tipos: [["Para tarrinas", {ver: "Tapas para tarrinas"}], ["Para vasos", {ver: "Tapas para vasos"}]]},
+    {cat: "Sorbetes", img: "img/linea-sorbetes-v5.webp", tipos: [["Rectos", {ver: "Recto"}], ["Flexibles", {ver: "Flexible"}], ["Empacados", {ver: "Empacado"}], ["Sorbetones", {ver: "Sorbetón"}], ["Removedores", {ver: "Removedor"}]]},
     {cat: "Aluminio", tipos: [["Papel aluminio", {grupo: "Papel aluminio"}], ["Envases", {grupo: "Envases"}], ["Tapas de cartón", {grupo: "Tapas de cartón"}]]},
-    {cat: "Botellas"},
-    {cat: "Palos y paletas", img: "img/palos/portada.webp"},
-    {cat: "Film", img: "img/film/portada.webp"}
+    {cat: "Botellas", tipos: "bt"},
+    {cat: "Palos y paletas", img: "img/palos/portada.webp", tipos: [["Pinchos", {ver: "30 cm"}], ["Palillos de dientes", {ver: "Palillos de dientes"}], ["Paletas de helado", {ver: "Paleta de helado"}], ["Palo cuadrado", {ver: "Palo cuadrado"}]]},
+    {cat: "Film", img: "img/film/portada.webp", tipos: [["30 m", {ver: "30 m"}], ["100 m", {ver: "100 m"}], ["Industrial", {ver: "Industrial"}]]}
   ];
+  function verIdx(L, f){ if(!verSel) return -1; var v = verSel; verSel = ""; for(var i = 0; i < L.length; i++) if(f(L[i]) === v) return i; return -1; }
   function cxHref(cat, q){ var p = new URLSearchParams(); p.set("cat", cat); Object.keys(q || {}).forEach(function(k){ p.set(k, q[k]); }); return "#catalogo?" + p.toString(); }
   function cxVivo(q){ var id = q && (q.sub || (q.fl === "grupo" && q.fp)); return !id || !!BY_ID[id]; }
   function renderIndice(){
@@ -6074,7 +6080,7 @@ html.night .ix-v-side{background:#2C323B}
     var anim = !!window.ppCxAnim; window.ppCxAnim = false;
     $("cat-grid").innerHTML = '<section class="pgroup cx" aria-label="Líneas de productos"><div class="cx-grid'+(anim ? ' cx-in' : '')+'">'
       + hay.map(function(l, li){
-        var c = CATS.filter(function(x){ return x.name === l.cat; })[0], tipos = (l.tipos || []).filter(function(t){ return cxVivo(t[1]); });
+        var c = CATS.filter(function(x){ return x.name === l.cat; })[0], tipos = (l.tipos === "bt" ? Object.keys(btItems()).map(Number).sort(function(a, b){ return a - b; }).map(function(ml){ return [ml + " ml", {ver: ml + " ml"}]; }) : l.tipos || []).filter(function(t){ return cxVivo(t[1]); });
         return '<article class="cx-l'+(l.img ? '' : ' sin-foto')+'" style="--i:'+li+'"><a class="cx-main" href="'+cxHref(l.cat)+'">'
           + (l.img ? '<span class="cx-pic"><img src="'+l.img+'" alt="" loading="lazy" decoding="async"></span>' : '')
           + '<span class="cx-t"><b>'+esc(l.cat)+'</b><small>'+esc(c.hint || "")+'</small></span><span class="cx-go" aria-hidden="true">→</span></a>'
@@ -6092,6 +6098,9 @@ html.night .ix-v-side{background:#2C323B}
     var vc = $("view-catalogo"); if(vc) vc.classList.toggle("en-linea", !!catFilter && !String(query || "").trim());
     if(catFilter === "Platos y portacomidas" && window.repPre) window.repPre(); /* reposteros: three.js y el de 7 oz empiezan a bajar al entrar a la línea */
     renderCatalog0.apply(this, arguments); relatedStrip(); vitFit();
+    if(verSel){ var vs = verSel; verSel = ""; var hh = [].filter.call($("cat-grid").querySelectorAll(".pg-head h2, .pg-head h3"), function(h){ return h.textContent.trim() === vs; })[0];
+      if(hh){ var vsGo = function(){ var top = document.querySelector(".top"), off = top && getComputedStyle(top).position !== "static" ? top.offsetHeight : 0; window.scrollTo(0, Math.max(0, hh.getBoundingClientRect().top + window.scrollY - off - 16)); };
+        requestAnimationFrame(vsGo); setTimeout(vsGo, 450); } } /* se repite porque las fotos de arriba terminan de cargar y empujan */
   }
   /* v195 (Ian): si se abrió una vitrina nueva (cubiertos, sorbetes, fundas, vasos, tarrinas…), se baja hasta ella una sola vez */
   var vitKey = "";
