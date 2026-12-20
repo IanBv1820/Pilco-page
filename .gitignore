@@ -10,3 +10,7 @@
 !/wrangler.jsonc
 !/.assetsignore
 !/lib/
+
+# Reposteros: fotos de referencia y modelos de Blender (no se publican)
+reposteros-ref/
+reposteros-3d/*.blend

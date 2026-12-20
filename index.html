@@ -2051,7 +2051,7 @@ html.night .ix-v-side{background:#2C323B}
   /* CATALOGO-FIN */
 
   /* ---------- catálogo del cargador -> productos de la web (solo precio general, nunca el mayorista) ---------- */
-  var LINEA_CAT = {"Fundas":"Fundas","Tarrinas":"Tarrinas","Vasos":"Vasos","Platos":"Platos y portacomidas","Cubiertos":"Cubiertos","Higiene":"Aseo e higiene","Contenedores":"Platos y portacomidas","Loncheras":"Platos y portacomidas","Viandas":"Platos y portacomidas","Polifán":"Fundas","Tapas":"Tapas","Aluminio":"Aluminio","Tapas Cartón":"Aluminio","Botellas":"Botellas","Sorbetes":"Sorbetes"};
+  var LINEA_CAT = {"Fundas":"Fundas","Tarrinas":"Tarrinas","Vasos":"Vasos","Platos":"Platos y portacomidas","Cubiertos":"Cubiertos","Higiene":"Aseo e higiene","Contenedores":"Platos y portacomidas","Loncheras":"Platos y portacomidas","Viandas":"Platos y portacomidas","Reposteros":"Platos y portacomidas","Polifán":"Fundas","Tapas":"Tapas","Aluminio":"Aluminio","Tapas Cartón":"Aluminio","Botellas":"Botellas","Sorbetes":"Sorbetes"};
   var SPLIT_NAME = {"Naturales":"Fundas naturales","Polifán":"Fundas de polifán","Chequeras":"Fundas chequeras","Rollo":"Fundas de rollo","De rollo":"Fundas de rollo","Rollos":"Fundas de rollo","Plástico":"Vasos de plástico desechable","Plástico PET":"Vasos de plástico PET","Térmicas":"Vasos térmicos","Cartón":"Vasos de cartón"};
   var SPLIT_MAT = {"Rollo":"De rollo","Rollos":"De rollo","Plástico":"Plástico desechable","Plástico PET":"Plástico PET","Térmicas":"Térmico"};
   /* categorías donde primero se elige el material y luego la capacidad */
@@ -2180,9 +2180,10 @@ html.night .ix-v-side{background:#2C323B}
     });
     return out;
   }
+  var REP_CAT = CATALOGO.some(function(f){ return /reposter/i.test(f.linea || ""); }); /* con la familia del catálogo ya no sale la tarjeta «Varias medidas» */
   var PRODUCTS = fromCatalogo(CATALOGO).concat([
     {id:"bandejas", cat:"Platos y portacomidas", foam:true, name:"Bandejas", variants:["Varias medidas"], detail:true},
-    {id:"reposteros", cat:"Platos y portacomidas", foam:true, name:"Reposteros", variants:["Varias medidas"], detail:true},
+    {id:"reposteros", cat:"Platos y portacomidas", foam:true, name:"Reposteros", variants:["Varias medidas"], detail:true, other: REP_CAT},
     {id:"bases-torta", cat:"Platos y portacomidas", foam:true, name:"Bases para torta", variants:["Varias medidas"], detail:true},
     {id:"otro", cat:"Más productos", name:"Otro producto (escríbelo)", variants:["—"], detail:true, other:true}
   ]);
@@ -2782,6 +2783,7 @@ html.night .ix-v-side{background:#2C323B}
     var ctOn = (g.name === "Contenedores" || g.name === "Loncheras" || g.name === "Viandas") && SUBNAV[catFilter] === contGroup; /* v219: contenedor, lonchera y vianda en 3D que giran y se abren */
     var sup = supOf(catFilter, g.rank); if(sup) ssup = sup.name;
     if(ctOn && renderCont(g, sup)) return;
+    if(g.name === "Reposteros" && SUBNAV[catFilter] === contGroup && renderCont(g, sup)) return; /* reposteros en 3D (dic 2026): la misma vitrina, con su propio mostrador */
     $("cat-grid").innerHTML = '<section class="pgroup"><button type="button" class="back" data-subback="1">← Volver a '+esc(sup ? sup.name.toLowerCase() : catFilter.toLowerCase())+'</button>'+'<div class="pg-head"><h3>'+esc(g.name)+'</h3>'+(pmOn ? '<p>'+esc(pmItems(g).some(pmPC) ? "Toca un modelo para ver su tamaño real." : "Toca un número para ver su tamaño real.")+'</p>' : '')+'</div>'+(pmOn ? plateMenu(g) + (pmExtra(g).length ? '<h4 class="sub-h">'+(pmExtra(g).every(function(it){ return /^fuente/i.test(it.m || ""); }) ? "Fuentes" : "Otros")+'</h4><div class="grid mini">'+pmExtra(g).map(cardHTML).join("")+'</div>' : '') : '<div class="grid mini">'+g.items.map(cardHTML).join("")+'</div>')+'</section>';
     if(pmOn) pmSync(true);
     if(window.ctMount) window.ctMount(null);
@@ -2817,6 +2819,7 @@ html.night .ix-v-side{background:#2C323B}
   function contGroup(it){ var m = norm(it.m || "");
     if(it.p.art === "Platos") return [it.p.name, "", /\bpc\b/i.test(it.p.name) ? 1 : 0];
     if(/^contenedor/.test(m)) return ["Contenedores", "tf", 2]; if(/^lonchera/.test(m)) return ["Loncheras", "tf", 3];
+    if(/^repostero/.test(m)) return ["Reposteros", "", 8]; /* reposteros en 3D (dic 2026): van en Repostería */
     if(/^vianda/.test(m)) return ["Viandas", "tf", 4]; if(/^ollita/.test(m)) return ["Ollitas", "tf", 5]; return [it.p.name, "", 6]; }
   function aluGroup(it){ var m = norm(it.m || ""), n = norm(it.p.name || "");
     if(/papel/.test(m) || /papel/.test(n)) return ["Papel aluminio", "tf", 0]; if(/^tapa/.test(m) || /tapa/.test(n)) return ["Tapas de cartón", "", 2]; return ["Envases", "", 1]; }
@@ -4802,9 +4805,12 @@ html.night .ix-v-side{background:#2C323B}
       txt: {llano: "Una sola cavidad, sin divisiones.", compartido: "Tres divisiones para separar la comida.", "5x5": "Cuadrado de 12,7 × 12,7 cm (5 × 5 pulgadas), cierre de lengüeta."}},
     "Loncheras": {set: "lonch", sets: {normal: "lonchN"}, word: "Lonchera", order: ["normal", "mini", "pequena"], def: "mini", uso: "De espuma (foam), con la tapa unida y cierre de lengüeta.", txt: {}},
     /* vianda (fotos de Ian, 14 nov 2026): redonda, una sola; sin chips de tipo */
-    "Viandas": {set: "via", word: "Vianda", order: ["vianda"], def: "vianda", uso: "De espuma (foam), redonda, con la tapa unida y cierre de lengüeta.", txt: {}}
+    "Viandas": {set: "via", word: "Vianda", order: ["vianda"], def: "vianda", uso: "De espuma (foam), redonda, con la tapa unida y cierre de lengüeta.", txt: {}},
+    /* reposteros (dic 2026, modelos de Blender desde las fotos de Ian): 5, 7, 9 y 12 oz; script «reposteros 3D» al final (window.repMount / repModel) */
+    "Reposteros": {rep: true, set: "rep", word: "Repostero", lbl: "Medida", sub: "Elige la medida y míralo en 3D.", order: ["repostero 5 oz", "repostero 7 oz", "repostero 9 oz", "repostero 12 oz"], def: "repostero 7 oz", uso: "De espuma (foam), sin tapa.",
+      txt: {"repostero 5 oz": "Chato: 13,5 cm de diámetro y 3 cm de alto.", "repostero 7 oz": "14,5 cm de diámetro y 5 cm de alto.", "repostero 9 oz": "15,5 cm de diámetro y 5,4 cm de alto, con el borde ondulado.", "repostero 12 oz": "16,6 cm de diámetro y 6 cm de alto, con el borde ondulado."}}
   };
-  function ctLab(it){ return it.label || ""; } /* la vianda es un solo producto: no tiene etiqueta de tipo */
+  function ctLab(it){ return it.label || (/^repostero\s/i.test(it.m || "") ? it.m.replace(/^repostero\s*/i, "") : ""); } /* la vianda es un solo producto: no tiene etiqueta de tipo */
   var ctv = {k: "compartido", c: "", q: 1, bk: false, bko: {n: 1, s: 0}, cfg: CT_CFG.Contenedores};
   function ctItems(g, cfg){ var o = {}; g.items.forEach(function(it){ var k = norm(it.label || it.m || ""); if(cfg.order.indexOf(k) > -1) o[k] = it; }); return o; }
   function ctCols(it){ return uniq(it.rows.filter(function(r){ return !r.out; }).map(function(r){ return r.c || ""; })).filter(Boolean); }
@@ -4816,12 +4822,12 @@ html.night .ix-v-side{background:#2C323B}
     ctv.I = I; ctv.q = 1; ctv.bk = false; ctv.bko = {n: 1, s: 0};
     var cs0 = ctCols(I[ctv.k]); if(cs0.indexOf(ctv.c) < 0) ctv.c = cs0[0] || "";
     $("cat-grid").innerHTML = '<section class="pgroup vt ctv"><button type="button" class="back" data-subback="1">← Volver a '+esc(sup ? sup.name.toLowerCase() : catFilter.toLowerCase())+'</button>'
-      + '<div class="pg-head"><h3>'+esc(g.name)+'</h3><p>'+(tipos.length < 2 ? "Míralo en 3D." : "Elige el tipo y míralo en 3D.")+'</p></div>'
+      + '<div class="pg-head"><h3>'+esc(g.name)+'</h3><p>'+(cfg.sub || (tipos.length < 2 ? "Míralo en 3D." : "Elige el tipo y míralo en 3D."))+'</p></div>'
       + '<div class="vt-grid"><div class="vt-left">'
       + '<div class="vt-stage ct-stage" id="ct-stage" data-fondo="grafito" data-set="'+((cfg.sets && cfg.sets[ctv.k]) || cfg.set)+'" data-modelo="'+ctv.k+'" data-color="'+esc(ctv.c)+'"><span class="vt-badge" id="ct-badge"></span></div></div>'
       + '<div class="vt-panel"><div><div class="vt-name"><h3 id="ct-nm"></h3><span id="ct-ml"></span></div>'
       + '<p class="vt-uso" id="ct-uso"></p></div>'
-      + '<div'+(tipos.length < 2 ? ' hidden' : '')+'><p class="vt-lbl">Tipo</p><div class="vt-chips" id="ct-tipos">'+tipos.map(function(k){ return '<button type="button" data-ctt="'+k+'" aria-pressed="'+(k === ctv.k)+'">'+esc(ctLab(I[k]) || cfg.word)+'</button>'; }).join("")+'</div></div>'
+      + '<div'+(tipos.length < 2 ? ' hidden' : '')+'><p class="vt-lbl">'+(cfg.lbl || "Tipo")+'</p><div class="vt-chips" id="ct-tipos">'+tipos.map(function(k){ return '<button type="button" data-ctt="'+k+'" aria-pressed="'+(k === ctv.k)+'">'+esc(ctLab(I[k]) || cfg.word)+'</button>'; }).join("")+'</div></div>'
       + '<div id="ct-colbox" hidden><p class="vt-lbl">Color</p><div class="vt-chips" id="ct-cols"></div></div>'
       + '<div class="vt-price"><b id="ct-pr"></b><span id="ct-pk"></span></div>'
       + '<div id="ct-bkbox" hidden></div>'
@@ -4835,7 +4841,8 @@ html.night .ix-v-side{background:#2C323B}
     sec.addEventListener("click", ctClick);
     $("ct-q").addEventListener("change", function(){ ctQ(0); });
     sec.addEventListener("change", function(ev){ var x = ev.target; if(x.dataset && x.dataset.cbx && x.dataset.bki){ ctv.bko[x.dataset.bki] = parseInt(x.value, 10) || 0; ctBkPaint(); } });
-    if(window.ctMount) window.ctMount($("ct-stage"));
+    if(cfg.rep){ if(window.ctMount) window.ctMount(null); if(window.repMount) window.repMount($("ct-stage")); }
+    else if(window.ctMount) window.ctMount($("ct-stage"));
     return true;
   }
   function ctRow(it){ return it.rows.filter(function(r){ return !r.out && (!ctv.c || !r.c || r.c === ctv.c); })[0] || null; }
@@ -4870,6 +4877,7 @@ html.night .ix-v-side{background:#2C323B}
   function ctClick(ev){
     var t = ev.target, b;
     if((b = t.closest("[data-ctt]"))){ var k = b.dataset.ctt; if(k === ctv.k) return; ctv.k = k; ctv.q = 1; ctv.bk = false; ctv.bko = {n: 1, s: 0}; ctInfo();
+      if(ctv.cfg.rep){ if(window.repModel) window.repModel(k); return; }
       /* el 5x5 tiene su propio modelo (otro set): se monta y hace su giro y apertura; entre llano y compartido solo cambia la base */
       var st = $("ct-stage"), ns = (ctv.cfg.sets && ctv.cfg.sets[k]) || ctv.cfg.set;
       if(st && st.getAttribute("data-set") !== ns){ st.setAttribute("data-set", ns); st.setAttribute("data-modelo", k); st.setAttribute("data-color", ctv.c); if(window.ctMount) window.ctMount(st); return; }
@@ -8119,6 +8127,8 @@ html.night{--pp-edge:rgba(143,162,255,.5);--pp-lift:0 1px 2px rgba(0,0,0,.3),0 1
    El mostrador usa el alto de las demás vitrinas (.vt-stage); el panel de la derecha es el mismo de Tarrinas y Papel ===== */
 #cat-grid .ct-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #cat-grid .ct-stage.sin-3d{display:none}
+/* reposteros sin WebGL: la foto de estudio (fondo grafito, igual que el mostrador) */
+#cat-grid .ct-stage img.rep-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 /* fondo grafito (Ian eligió entre grafito, gris y azul): el blanco de la espuma necesita contraste; el beige «no queda». Combina con los bloques negros de la página */
 #view-catalogo .ct-stage[data-fondo="grafito"],html.night #view-catalogo .ct-stage[data-fondo="grafito"]{border:0;background:radial-gradient(120% 95% at 50% 30%,#3B403E 0,#222625 52%,#151817 100%)}
 #view-catalogo .ct-stage[data-fondo="grafito"] .vt-badge,html.night #view-catalogo .ct-stage[data-fondo="grafito"] .vt-badge{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.26);color:rgba(255,255,255,.78)}
@@ -8466,6 +8476,8 @@ html body :is(.ix-hoy b, .brand small, .pf-b small, .rel-lab, .fm-lab, .pm-lab, 
     });
   }
   window.ctMount = function(el){
+    if(el && el.getAttribute("data-set") === "rep"){ window.ctMount(null); if(window.repMount) window.repMount(el); return; } /* reposteros: su propio mostrador */
+    if(window.repMount) window.repMount(null);
     if(io){ io.disconnect(); io = null; } if(ro){ ro.disconnect(); ro = null; } cancelAnimationFrame(raf);
     stage = el; played = false; prog.spin = prog.open = 0;
     if(!el) return;
@@ -8489,6 +8501,119 @@ html body :is(.ix-hoy b, .brand small, .pf-b small, .rel-lab, .fm-lab, .pm-lab, 
         io = new IntersectionObserver(function(es){ if(es[0].isIntersecting){ io.disconnect(); io = null; play(); } }, {threshold: .5});
         io.observe(el);
       });
+    });
+  };
+  /* ---------- reposteros 3D (dic 2026): 5, 7, 9 y 12 oz, modelos de Blender (reposteros-3d/modelar_repostero.py) desde las fotos de Ian ----------
+     img/3d/reposteros.bin (PPC1, una parte por medida, en el orden de REP_K). Todos a la misma escala: se nota cuál es más grande.
+     Al entrar y al cambiar de medida el repostero sube desde el mostrador y gira despacio unos 50° (1,6 s); luego se queda quieto. Nada en bucle ni se arrastra.
+     Con «reducir movimiento» aparece quieto. Sin WebGL: la foto de estudio img/reposteros/r{oz}.webp. Usa mat(), studioEnv() y grainTex() de arriba. */
+  var REP_K = ["repostero 5 oz", "repostero 7 oz", "repostero 9 oz", "repostero 12 oz"], REP_BIN = "img/3d/reposteros.bin";
+  var REP_COL = {"repostero 5 oz": [0xDBBE68, 0x6A5A2A, 0x231C08]}, REP_W = [0xF5F4F0, 0x4A4844, 0x181715];
+  var REP_F = {r: .5, cc: .3, ccr: .4, ao: 0, emi: .12, sh: .42, ex: .64, ga: .00011}; /* grano suave (Ian: el relieve fuerte no es el diseño original) */
+  var R3 = null, rStage = null, rData = null, rKey = "", rRaf = 0, rIo = null, rRo = null, rT0 = 0;
+  var easeOut = bez(.23, 1, .32, 1);
+  function repFoto(el, k){
+    var oz = (/(\d+)\s*oz/.exec(k) || [0, 7])[1], im = el.querySelector("img.rep-foto");
+    if(!im){ im = document.createElement("img"); im.className = "rep-foto"; im.alt = ""; im.decoding = "async"; el.insertBefore(im, el.firstChild); }
+    im.src = "img/reposteros/r" + oz + ".webp"; im.alt = "Repostero de " + oz + " oz";
+    el.classList.add("rep-sin-3d");
+  }
+  function repInit(parts){
+    var cv = document.createElement("canvas"); cv.setAttribute("role", "img");
+    var r = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true});
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.outputEncoding = THREE.sRGBEncoding;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = REP_F.ex;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+    var sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(24, 1.5, .05, 10);
+    sc.environment = studioEnv(r);
+    /* luz de costado (como las fotos de estudio): marca las nervaduras sin exagerarlas */
+    var key = new THREE.DirectionalLight(0xfff6ec, 1.15); key.position.set(-.9, .9, .55); sc.add(key);
+    key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 5; key.shadow.bias = -.0004; key.shadow.normalBias = .0015;
+    var sh = key.shadow.camera; sh.left = sh.bottom = -.18; sh.right = sh.top = .18; sh.near = .5; sh.far = 2.2; sh.updateProjectionMatrix();
+    var floor = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShadowMaterial({opacity: REP_F.sh}));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -.0002; floor.receiveShadow = true; sc.add(floor);
+    var c2 = document.createElement("canvas"); c2.width = c2.height = 128;
+    var x = c2.getContext("2d"), gr = x.createRadialGradient(64, 64, 4, 64, 64, 64);
+    gr.addColorStop(0, "rgba(0,0,0,.4)"); gr.addColorStop(.6, "rgba(0,0,0,.14)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+    var shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(c2), transparent: true, depthWrite: false, toneMapped: false}));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = .0002; sc.add(shadow);
+    /* el repostero sale del mostrador: lo que está bajo el piso no se dibuja */
+    var tex = grainTex(), spin = new THREE.Group(), lift = new THREE.Group(), meshes = {}, size = {};
+    sc.add(lift); lift.add(spin);
+    parts.forEach(function(g, i){
+      var k = REP_K[i]; if(!k) return;
+      var n = g.attributes.position.count, c = new Uint8Array(n * 3); c.fill(255);
+      g.setAttribute("color", new THREE.BufferAttribute(c, 3, true));      /* sin oclusión horneada: color de vértice blanco */
+      var nr = g.attributes.normal, nf = new Float32Array(nr.count * 3); for(var q = 0; q < nr.count; q++){ nf[q * 3] = nr.array[q * 3] / 127; nf[q * 3 + 1] = nr.array[q * 3 + 1] / 127; nf[q * 3 + 2] = nr.array[q * 3 + 2] / 127; }
+      g.setAttribute("normal", new THREE.BufferAttribute(nf, 3));       /* r128: translate() escribiría las normales sin escalar en el Int8 y quedarían en cero */
+      g.computeBoundingBox(); var b = g.boundingBox;
+      g.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); /* centrado y apoyado en el piso */
+      size[k] = {d: Math.max(b.max.x - b.min.x, b.max.z - b.min.z), h: b.max.y - b.min.y};
+      var m = mat(false, tex, REP_F), t = REP_COL[k] || REP_W;
+      m.side = THREE.DoubleSide; m.shadowSide = THREE.DoubleSide; /* pared fina: se ve por dentro y por fuera */
+      var ob = m.onBeforeCompile; m.onBeforeCompile = function(sh){ ob(sh); /* lo que queda bajo el mostrador no se dibuja (las clippingPlanes de r128 cortaban mal las paredes) */
+        sh.vertexShader = "varying float vWY;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vWY = (modelMatrix * vec4(transformed, 1.0)).y;");
+        sh.fragmentShader = "varying float vWY;\n" + sh.fragmentShader.replace("void main() {", "void main() {\n if(vWY < -0.0001) discard;"); };
+      m.color.setHex(t[0]); m.sheen.setHex(t[1]); m.emissive.setHex(t[2]).multiplyScalar(REP_F.emi);
+      m.customProgramCacheKey = function(){ return "rep-" + REP_F.ga; };
+      var me = new THREE.Mesh(g, m); me.castShadow = me.receiveShadow = true; me.visible = false; spin.add(me); meshes[k] = me;
+    });
+    return {cv: cv, r: r, sc: sc, cam: cam, spin: spin, lift: lift, shadow: shadow, meshes: meshes, size: size};
+  }
+  function repFit(){
+    if(!R3 || !rStage) return;
+    var w = rStage.clientWidth, h = rStage.clientHeight; if(!w || !h) return;
+    R3.r.setSize(w, h, false); R3.cam.aspect = w / h;
+    var vf = R3.cam.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * R3.cam.aspect);
+    /* encuadre fijo para el de 12 oz (16,6 cm): los cuatro a la misma escala */
+    R3.dist = Math.max(.13 / Math.tan(hf / 2), .095 / Math.tan(vf / 2)); R3.cam.updateProjectionMatrix();
+  }
+  function repDraw(p){
+    if(!R3 || !rStage || !rStage.isConnected) return;
+    var z = R3.size[rKey] || {d: .15, h: .05}, u = easeOut(Math.min(1, p / .45)), s = easeOut(p);
+    R3.lift.position.y = -z.h * 1.05 * (1 - u);                     /* sube desde el mostrador */
+    R3.spin.rotation.y = -.9 * (1 - s) - .35;                       /* gira despacio y termina de tres cuartos */
+    var k = .45 + .55 * u; R3.shadow.scale.set(z.d * 1.25 * k, z.d * 1.25 * k, 1);
+    R3.cam.position.set(0, Math.sin(.6), Math.cos(.6)).multiplyScalar(R3.dist); R3.cam.lookAt(0, .016, 0);
+    R3.r.render(R3.sc, R3.cam);
+  }
+  function repPlay(){
+    cancelAnimationFrame(rRaf);
+    if(calm()) return repDraw(1);
+    rT0 = performance.now();
+    rRaf = requestAnimationFrame(function f(now){ var p = Math.min(1, (now - rT0) / 1600); repDraw(p); if(p < 1 && rStage && rStage.isConnected) rRaf = requestAnimationFrame(f); });
+  }
+  function repShow(k){
+    rKey = REP_K.indexOf(k) > -1 ? k : REP_K[1];
+    if(!R3) return;
+    Object.keys(R3.meshes).forEach(function(x){ R3.meshes[x].visible = x === rKey; });
+    R3.cv.setAttribute("aria-label", "Repostero de " + (/(\d+)\s*oz/.exec(rKey) || [0, ""])[1] + " oz en 3D");
+  }
+  /* el chip de medida del panel (renderCont → ctClick) */
+  window.repModel = function(k){
+    if(!rStage) return;
+    if(rStage.classList.contains("rep-sin-3d")) return repFoto(rStage, k);
+    repShow(k); if(!R3) return; repPlay();
+  };
+  window.repMount = function(el){
+    if(rIo){ rIo.disconnect(); rIo = null; } if(rRo){ rRo.disconnect(); rRo = null; } cancelAnimationFrame(rRaf);
+    rStage = el; if(!el) return;
+    rKey = el.getAttribute("data-modelo") || REP_K[1];
+    var fail = function(){ if(rStage === el) repFoto(el, rKey); };
+    loadThree(function(ok){
+      if(rStage !== el) return; if(!ok) return fail();
+      if(!rData) rData = fetch(REP_BIN).then(function(r){ if(!r.ok) throw 0; return r.arrayBuffer(); });
+      rData.then(function(buf){
+        if(rStage !== el) return;
+        try{ if(!R3) R3 = repInit(parse(buf)); }catch(e){ R3 = null; return fail(); }
+        repShow(rKey); el.insertBefore(R3.cv, el.firstChild);
+        repFit(); repDraw(0);
+        if("ResizeObserver" in window){ rRo = new ResizeObserver(function(){ repFit(); repDraw(1); }); rRo.observe(el); }
+        if(calm() || !("IntersectionObserver" in window)) return repPlay();
+        rIo = new IntersectionObserver(function(es){ if(es[0].isIntersecting){ rIo.disconnect(); rIo = null; repPlay(); } }, {threshold: .4});
+        rIo.observe(el);
+      }, function(){ rData = null; fail(); });
     });
   };
   var st0 = document.getElementById("ct-stage"); if(st0) window.ctMount(st0);
