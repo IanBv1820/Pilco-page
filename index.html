@@ -5900,7 +5900,7 @@ html.night .ix-v-side{background:#2C323B}
   var FM_CFG = [
     {tf: "30 metros", short: "30 m", name: "Film plástico 30 m", use: "Rollo de 30 m × 30 cm, extra fuerte. Para tapar platos y envolver frutas, sánduches y sobras.", med: "30 m de largo · 30 cm de ancho", emp: {img: "img/film/emp-30.webp", w: 5.78, h: 33.77}, roll: {img: "img/film/rollo-30.webp", w: 4.19, h: 31.56}},
     {tf: "100 metros", short: "100 m", name: "Film plástico 100 m", use: "Rollo de 100 m × 30 cm, extra fuerte. Rinde más: para cocinas, restaurantes y negocios.", med: "100 m de largo · 30 cm de ancho", emp: {img: "img/film/emp-100.webp", w: 7, h: 33.37}, roll: {img: "img/film/rollo-100.webp", w: 5.46, h: 31.56}},
-    {tf: "1400", short: "Industrial", name: "Film industrial Darnel Wrap", use: "Rollo grande en caja, para cocinas comerciales, carnicerías y bodegas. Elige el ancho del rollo.", med: "Rollo 1400", ind: true,
+    {tf: "1400", short: "Industrial", name: "Film industrial Darnel Wrap", use: "Rollo de 1400 m en caja, para cocinas comerciales, carnicerías y bodegas. Elige el ancho del rollo.", med: "1400 m de largo", ind: true,
       /* fotos de Ian (caja y rollo), estiradas al ancho de cada rollo; diámetro estimado 12 cm */
       byW: {12: {emp: {img: "img/film/ind-caja-12.webp", w: 17.38, h: 34.27}, roll: {img: "img/film/ind-rollo-12.webp", w: 12, h: 30.46}}, 15: {emp: {img: "img/film/ind-caja-15.webp", w: 17.38, h: 41.92}, roll: {img: "img/film/ind-rollo-15.webp", w: 12, h: 38.12}}, 18: {emp: {img: "img/film/ind-caja-18.webp", w: 17.38, h: 49.54}, roll: {img: "img/film/ind-rollo-18.webp", w: 12, h: 45.73}}}}
   ];
@@ -5938,7 +5938,7 @@ html.night .ix-v-side{background:#2C323B}
     $("fm-stage").innerHTML = fmSceneSVG(e) + '<p class="cb-name" aria-hidden="true">' + esc(e.cfg.name) + '</p>';
     $("fm-t").textContent = e.cfg.name;
     $("fm-use").textContent = e.cfg.use;
-    $("fm-med").textContent = e.cfg.ind ? e.cfg.med + " · " + String(w).replace('"', " pulgadas") + " de ancho (" + Math.round(fmInch(w)) + " cm)" : e.cfg.med;
+    $("fm-med").textContent = e.cfg.ind ? e.cfg.med + " · " + String(w).replace('"', " pulgadas") + " de ancho" : e.cfg.med;
     $("fm-wbox").hidden = W.length < 2;
     $("fm-ws").innerHTML = W.map(function(v){ return '<button type="button" role="radio" data-fmw="' + esc(v) + '" aria-checked="' + (v === w) + '">' + esc(v) + '</button>'; }).join("");
     $("fm-wn").textContent = w;
