@@ -358,7 +358,7 @@ window.CF = (function(){
     e.preventDefault(); var m = document.getElementById("login-m"); m.textContent = "";
     api("POST", "/api/sesion", {clave: document.getElementById("login-c").value}).then(function(){
       document.getElementById("login").hidden = true; document.getElementById("login-c").value = ""; if(login._ok) login._ok(); 
-    }, function(){ m.textContent = "Clave incorrecta."; });
+    }, function(e){ m.textContent = e && e.code === "error" && /intentos/.test(e.message) ? e.message : "Clave incorrecta."; });
   });
   var col = {
     doc: function(id){ id = id || nuevoId(); return {

@@ -1,7 +1,7 @@
 /* Worker de la página: sirve los archivos estáticos y además
    - "/" sale con el catálogo en vivo del cargador (/admin); si la base falla, sale la copia de index.html
    - /api/sesion y /api/familias para el cargador (con clave) */
-import { json, crearSesion, cerrarSesion, sesionValida, claveCorrecta, asegurarTabla } from "../lib/sesion.js";
+import { json, crearSesion, cerrarSesion, sesionValida, claveCorrecta, asegurarTabla, contarIntento, intentoBueno } from "../lib/sesion.js";
 
 const INI = "/* CATALOGO-INICIO", FIN = "/* CATALOGO-FIN */";
 
@@ -23,10 +23,12 @@ async function inicio(request, env){
     let max = "";
     results.forEach(r => { if(r.publicado && r.publicado > max) max = r.publicado; });
     const bloque = INI + " — en vivo desde el administrador de productos (/admin). */\n  var CATALOGO_FECHA = " + JSON.stringify(max ? fecha(max) : "") +
-      ";\n  var CATALOGO = [\n    " + results.map(r => r.pub.replace(/<\//g, "<\\/")).join(",\n    ") + "\n  ];\n  ";
+      ";\n  var CATALOGO = [\n    " + results.map(r => r.pub.replace(/</g, "\\u003c")).join(",\n    ") + "\n  ];\n  ";
     const out = new Response(html.slice(0, a) + bloque + html.slice(b), res);
     out.headers.set("cache-control", "no-cache");
     out.headers.delete("etag");
+    out.headers.set("x-content-type-options", "nosniff");
+    out.headers.set("referrer-policy", "strict-origin-when-cross-origin");
     return out;
   }catch(e){
     return res;
@@ -38,10 +40,16 @@ async function sesion(request, env){
   if(request.method === "DELETE") return json({ok: true}, 200, {"set-cookie": cerrarSesion()});
   if(request.method === "POST"){
     let body = {}; try{ body = await request.json(); }catch(e){}
+    const lim = await contarIntento(env.DB, request);
+    if(!lim.ok){
+      const m = Math.max(1, lim.minutos);
+      return json({ok: false, error: "Demasiados intentos. Espera " + m + (m === 1 ? " minuto" : " minutos") + " y vuelve a probar."}, 429, {"retry-after": String(m * 60)});
+    }
     if(!(await claveCorrecta(env, body.clave))){
       await new Promise(r => setTimeout(r, 800));
       return json({ok: false, error: "Clave incorrecta"}, 401);
     }
+    try{ await intentoBueno(env.DB, request); }catch(e){}
     return json({ok: true}, 200, {"set-cookie": await crearSesion(env)});
   }
   return json({error: "Método no permitido"}, 405);
